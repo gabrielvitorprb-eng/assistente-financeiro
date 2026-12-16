@@ -180,24 +180,24 @@ public class UsuarioService {
 
     private List<CategoriaPadrao> categoriasPadrao() {
         return List.of(
-                new CategoriaPadrao("Alimentacao", "#F97316"),
+                new CategoriaPadrao("Alimentação", "#F97316"),
                 new CategoriaPadrao("Moradia", "#2563EB"),
                 new CategoriaPadrao("Transporte", "#16A34A"),
                 new CategoriaPadrao("Lazer", "#9333EA"),
-                new CategoriaPadrao("Saude", "#DC2626"),
+                new CategoriaPadrao("Saúde", "#DC2626"),
                 new CategoriaPadrao("Carro", "#148766"),
                 new CategoriaPadrao("Manutenção", "#0F766E"),
                 new CategoriaPadrao("Combustível", "#D97706"),
                 new CategoriaPadrao("Compras", "#DB2777"),
-                new CategoriaPadrao("Pensao", "#DB2777"),
-                new CategoriaPadrao("Salario", "#059669"),
+                new CategoriaPadrao("Pensão", "#DB2777"),
+                new CategoriaPadrao("Salário", "#059669"),
                 new CategoriaPadrao("Extra", "#0D9488"),
                 new CategoriaPadrao("Bolsa", "#4F46E5"),
                 new CategoriaPadrao("Outro", "#64748B"),
-                new CategoriaPadrao("Educacao", "#7C3AED"),
+                new CategoriaPadrao("Educação", "#7C3AED"),
                 new CategoriaPadrao("Mercado", "#65A30D"),
                 new CategoriaPadrao("Assinaturas", "#0891B2"),
-                new CategoriaPadrao("Cartao", "#EA580C"),
+                new CategoriaPadrao("Cartão", "#EA580C"),
                 new CategoriaPadrao("Pix", "#14B8A6")
         );
     }

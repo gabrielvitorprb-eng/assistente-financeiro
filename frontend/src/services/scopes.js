@@ -2,7 +2,8 @@ export const permissions = {
   "balance:read": "Saldo acumulado em BRL dos lançamentos pagos",
   "accounts:read": "Listar contas",
   "categories:read": "Listar categorias",
-  "transactions:read": "Consultar lançamentos em ordem decrescente de data e ID",
+  "transactions:read":
+    "Consultar lançamentos em ordem decrescente de data e ID",
   "transactions:create": "Criar lançamento ou repetir uma entrega",
   "transactions:update": "Editar lançamento parcialmente",
   "cards:read": "Cartões e limites",
@@ -23,5 +24,5 @@ export const permissions = {
   "cards:create": "Cadastrar cartão",
   "cards:update": "Editar cartão",
   "invoices:pay": "Solicitar pagamento integral pelo mês da data",
-  "imports:create": "Solicitar importação de até 200 registros"
-}
+  "imports:create": "Solicitar importação de até 200 registros",
+};
