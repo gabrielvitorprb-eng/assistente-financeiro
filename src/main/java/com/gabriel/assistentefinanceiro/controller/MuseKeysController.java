@@ -19,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class MuseKeysController {
     private static final Set<String> ALLOWED = Set.of("balance:read", "accounts:read", "categories:read",
-            "transactions:read", "transactions:create");
+            "transactions:read", "transactions:create", "transactions:update");
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate db;
     private final UsuarioService users;

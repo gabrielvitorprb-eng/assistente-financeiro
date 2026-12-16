@@ -57,6 +57,13 @@ public class MuseController {
         return muse.create(owner, key, request);
     }
 
+    @PatchMapping(value="/transactions/{id}", consumes="application/json")
+    @Scope("transactions:update")
+    public Entry update(@RequestAttribute Long owner, @PathVariable long id,
+            @RequestHeader(value="Idempotency-Key",required=false) UUID key, @RequestBody byte[] body) {
+        return muse.patch(owner,id,com.gabriel.assistentefinanceiro.service.TransactionPatch.parse(body),key);
+    }
+
     @ExceptionHandler(Problem.class)
     ResponseEntity<?> problem(Problem e) {
         return ResponseEntity.status(e.status).body(Map.of("code", e.code, "message", e.getMessage()));

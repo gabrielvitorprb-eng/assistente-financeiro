@@ -54,3 +54,9 @@ O simulador JSON exige a sessão do dono do telefone. Para os dois webhooks de f
 ## Testes
 
 Use somente um PostgreSQL descartável em 127.0.0.1:55432, banco e usuário postgres com acesso local de teste. O teste insere registros e aplica o schema. Execute `MUSE_TEST_POSTGRES=true bash mvnw test`. Para o frontend, execute `npm ci` e `npm run build` em frontend/.
+
+## Finora · edição parcial em teste
+
+Emita uma nova chave com transactions:update. PATCH /transactions/{id} aceita um objeto com ao menos um de amount, date, status, description, accountId e categoryId. Exemplo: {"status":"PAID"}. A resposta 200 traz a transação inteira. Campos ausentes ficam intactos. Campos desconhecidos, type, null e corpo vazio geram 400 INVALID_REQUEST. Acesso inválido ou revogado gera 401, escopo ausente 403 e referências indisponíveis 404. Use um UUID em Idempotency-Key para repetir a resposta com segurança, inclusive após edições posteriores. Reutilizar o UUID com conteúdo diferente gera 409. Sem UUID o comando atribui valores absolutos.
+
+Convenções provisórias derivadas da API v1 até conferir o arquivo correcao-parcelas-patch-codex.md. Não envie comprovantes reais ao ambiente de teste. Não migre as chaves antigas. Para 4363,00 em 12 parcelas, a distribuição em centavos é 4 × 363,59 e 8 × 363,58. A diferença de 0,04 só deve ser corrigida com autorização.

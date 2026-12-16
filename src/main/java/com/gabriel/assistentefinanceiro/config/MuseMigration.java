@@ -15,7 +15,7 @@ public class MuseMigration {
     @Transactional
     public void apply() {
         new ResourceDatabasePopulator(
-                new ClassPathResource("muse.sql")).execute(jdbcTemplate.getDataSource());
+                new ClassPathResource("muse.sql"), new ClassPathResource("V2__patch.sql")).execute(jdbcTemplate.getDataSource());
         if (!Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
                 select exists(select from pg_constraint where conrelid='lancamentos'::regclass
                 and conname='fk_conta_usuario')

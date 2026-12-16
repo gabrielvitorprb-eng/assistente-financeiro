@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Assistente Financeiro · Muse",
-    "version": "1.0.0"
+    "title": "Finora · Muse",
+    "version": "1.1.0"
   },
   "servers": [
     {
@@ -338,6 +338,106 @@
           }
         }
       }
+    },
+    "/transactions/{id}": {
+      "patch": {
+        "summary": "Editar lançamento parcialmente",
+        "operationId": "transactions_update",
+        "description": "Escopo obrigatório transactions:update. Omita campos inalterados. Não envie null, type ou campos desconhecidos. Idempotency-Key opcional para repetir a resposta original.",
+        "responses": {
+          "401": {
+            "description": "Chave inválida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TRANSACTION_NOT_FOUND, CATEGORY_NOT_FOUND ou ACCOUNT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chave de idempotência reutilizada com outro conteúdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Lançamento atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionPatch"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -544,6 +644,50 @@
               "PENDING"
             ]
           }
+        }
+      },
+      "TransactionPatch": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "multipleOf": 0.01,
+            "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "\\S"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PAID",
+              "PENDING"
+            ]
+          }
+        },
+        "example": {
+          "categoryId": 3,
+          "status": "PAID"
         }
       }
     }

@@ -6,6 +6,7 @@ const permissions = {
   'categories:read': 'Listar categorias',
   'transactions:read': 'Consultar lançamentos',
   'transactions:create': 'Criar receitas e despesas',
+  'transactions:update': 'Editar lançamentos (altera saldos)',
 };
 
 export function MuseKeys({ api }) {

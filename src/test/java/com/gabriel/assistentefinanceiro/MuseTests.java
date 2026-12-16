@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @EnabledIfEnvironmentVariable(named="MUSE_TEST_POSTGRES", matches="true")
 @SpringBootTest(properties={
-        "spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/postgres",
+        "spring.datasource.url=jdbc:postgresql://127.0.0.1:${test.pg.port:55432}/postgres",
         "spring.datasource.username=postgres", "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=update", "spring.jpa.open-in-view=false"})
 class MuseTests {
@@ -219,5 +219,45 @@ class MuseTests {
             migration.apply();
         }));
         assertTrue(db.queryForObject("select to_regnamespace('migration_failure') is null",Boolean.class));
+    }
+    @Test
+    void patchContract() throws Exception {
+        long otherAccount=db.queryForObject("select id from contas_bancarias where usuario_id=?",Long.class,owner);
+        long otherCat=db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        String otherKey=key;
+        key=UUID.randomUUID().toString();
+        setup();
+        long cat=db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        String jsonBody="""
+                {"type":"EXPENSE","amount":363.58,"description":"Teste","categoryId":%d,"status":"PENDING","date":"2026-12-10"}
+                """.formatted(cat);
+        String path=BASE+"/transactions/"+json.readTree(send(jsonBody,UUID.randomUUID().toString(),201)).get("id").asLong();
+        String paid="{\"status\":\"PAID\"}";
+        mvc.perform(patch(path).contentType("application/json").content(paid)).andExpect(status().isUnauthorized());
+        mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content(paid)).andExpect(status().isForbidden());
+        db.update("update integration_keys set scopes=array_append(scopes,'transactions:update') where digest in (?,?)",Access.digest(key),Access.digest(otherKey));
+        mvc.perform(patch(path).header("X-API-Key",otherKey).contentType("application/json").content(paid))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TRANSACTION_NOT_FOUND"));
+        for(String body:java.util.List.of("{}","", "null","[]","{\"type\":\"INCOME\"}","{\"amount\":0}",
+                "{\"description\":null}","{\"amount\":1.234}","{\"date\":\"2026-02-30\"}","{\"accountId\":1.2}",
+                "{\"status\":\"PAID\",\"amount\":null}","{\"usuarioId\":123}","{\"description\":123}"))
+            mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        for(String body:java.util.List.of("{\"categoryId\":"+otherCat+"}","{\"accountId\":"+otherAccount+"}"))
+            mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content(body)).andExpect(status().isNotFound());
+        String uuid=UUID.randomUUID().toString();
+        for(int i=0;i<2;i++) mvc.perform(patch(path).header("X-API-Key",key).header("Idempotency-Key",uuid)
+                .contentType("application/json").content(paid)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("EXPENSE")).andExpect(jsonPath("$.amount").value(363.58))
+                .andExpect(jsonPath("$.description").value("Teste")).andExpect(jsonPath("$.status").value("PAID"));
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(jsonPath("$.total").value(-363.58));
+        String change="""
+                {"description":"Parcela","amount":363.59,"categoryId":%d,"date":"2026-12-11","status":"PENDING"}
+                """.formatted(cat);
+        mvc.perform(patch(path).header("X-API-Key",key).header("Idempotency-Key",uuid).contentType("application/json").content(change))
+                .andExpect(status().isConflict());
+        mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content(change))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.amount").value(363.59));
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(jsonPath("$.total").value(0));
     }
 }
