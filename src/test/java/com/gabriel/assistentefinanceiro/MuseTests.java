@@ -170,8 +170,6 @@ class MuseTests {
                 .content("{\"email\":\"invalid@example.org\",\"senha\":\"wrong\"}")).andExpect(status().isUnauthorized());
         mvc.perform(get(BASE+"/balance").header("X-API-Key","wrong")).andExpect(status().isUnauthorized());
         mvc.perform(get(BASE+"/balance").header("X-API-Key",key,key)).andExpect(status().isUnauthorized());
-        mvc.perform(post("/webhook/twilio/whatsapp").contentType("application/x-www-form-urlencoded")
-                .param("From","whatsapp:+5511000000000").param("Body","saldo")).andExpect(status().isUnauthorized());
         var foreign = db.queryForObject("select id from contas_bancarias where usuario_id=?",Long.class,owner);
         key = UUID.randomUUID().toString();
         setup();
@@ -341,5 +339,26 @@ class MuseTests {
         assertFalse(limit.allow("A",1,2));
         assertTrue(limit.allow("B",1,3));
         assertTrue(limit.allow("A",1,60001));
+    }
+    @Test
+    void passwordRecoveryConsumesOnceAndRevokes() throws Exception {
+        mvc.perform(post("/security/forgot").contentType("application/json").content("{\"email\":\"a@example.org\"}"))
+                .andExpect(status().isServiceUnavailable());
+        String code=UUID.randomUUID().toString();
+        db.update("insert into email_codes values (?,?,'reset',now()+interval '1 minute')",Access.digest(code),owner);
+        var reset=post("/security/reset").contentType("application/json")
+                .content("{\"code\":\""+code+"\",\"password\":\""+UUID.randomUUID()+"\"}");
+        mvc.perform(reset).andExpect(status().isOk());
+        mvc.perform(reset).andExpect(status().isBadRequest());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/finora").header("Authorization",bearer)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void removeOnlyConfirmedTestAccount() throws Exception {
+        var del=post("/security/remove").header("Authorization",bearer).contentType("application/json");
+        mvc.perform(del.content("{\"password\":\"test-only\",\"confirmation\":\"no\"}")).andExpect(status().isBadRequest());
+        mvc.perform(del.content("{\"password\":\"test-only\",\"confirmation\":\"EXCLUIR MINHA CONTA\"}")).andExpect(status().isOk());
+        assertEquals(0,db.queryForObject("select count(*) from usuarios where id=?",Integer.class,owner));
     }
 }

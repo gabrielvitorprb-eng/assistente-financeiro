@@ -1,13 +1,4 @@
 const API_URL = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
-const PAYMENT_OPTIONS = [
-  "DINHEIRO",
-  "PIX",
-  "DEBITO",
-  "CREDITO",
-  "BOLETO",
-  "TRANSFERENCIA",
-  "OUTRO",
-];
 const STORAGE_KEY = "assistenteFinanceiroUsuario";
 async function apiFetch(path, options = {}) {
   const token = window.sessionStorage.getItem("sessionToken");

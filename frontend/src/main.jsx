@@ -1,3 +1,4 @@
+import { Security } from "./pages/Security";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -185,6 +186,7 @@ function App() {
           e Adicionar.
         </p>
       </details>
+      <Security />
       <Profile
         usuario={user}
         onProfileLoaded={setUser}

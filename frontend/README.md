@@ -1,28 +1,5 @@
-# Assistente Financeiro Frontend
+# Finora web
 
-Interface React responsiva para apresentar o MVP do Assistente Financeiro via WhatsApp.
+Com Node 22.12 ou mais recente, execute npm ci, configure VITE_API_URL para a origem da API e execute npm run dev. O ambiente de desenvolvimento sem variável usa o proxy local na porta 8080. Em homologação execute npm run build e sirva dist por HTTPS. Não use npm run dev para validar a instalação.
 
-## Requisitos
-
-- Node.js instalado
-- Backend Spring Boot rodando em `http://localhost:8080`
-- Usuario demo com `usuarioId=1`
-
-## Como rodar
-
-```bash
-npm install
-npm run dev
-```
-
-Depois acesse a URL exibida pelo Vite, normalmente `http://localhost:5173`.
-
-## Telas
-
-- Dashboard mensal consumindo `GET /dashboard/mensal?usuarioId=1&ano=2026&mes=5`
-- Categorias consumindo `GET /categorias?usuarioId=1`
-- Chat WhatsApp simulado consumindo `POST /webhook/whatsapp`
-- Lancamentos consumindo `GET /lancamentos?usuarioId=1`
-- Simulador consumindo `POST /simulacoes`
-
-O telefone usado no chat simulado e `34999999999`.
+shell.mjs gera o service worker versionado apenas com os arquivos estáticos do build. Não há gravação offline de operações financeiras. O perfil explica como instalar no Android e iPhone. Uma nova versão aguarda a escolha do usuário antes de atuar nas abas abertas. Ao sair offline a sessão local é removida, mas a revogação remota depende de conexão. Encerre todas as sessões no perfil se necessário.

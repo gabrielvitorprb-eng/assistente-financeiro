@@ -31,7 +31,7 @@ Resposta 201, inclusive na repetição idêntica.
 
 - `INCOME` ou `EXPENSE`, valor positivo de até 17 dígitos inteiros e duas casas decimais. Descrição obrigatória de até 255 caracteres. Categoria obrigatória.
 - Sem `date`, vale a data atual em `America/Sao_Paulo`. Sem `accountId`, vale a conta Principal.
-- O saldo acumulado soma as entradas e subtrai as saídas `PAID`. Lançamentos `PENDING` aparecem no histórico e podem ser liquidados pelo aplicativo. O dashboard mensal também considera renda mensal e contas fixas planejadas, que ficam fora do saldo bancário.
+- O saldo acumulado soma as entradas e subtrai as saídas `PAID`. Lançamentos `PENDING` aparecem no histórico e podem ser liquidados pelo aplicativo. O dashboard legado também considera renda mensal e contas fixas planejadas, que ficam fora do saldo bancário.
 - Erros de entrada retornam 400, credencial inválida ou revogada 401, escopo insuficiente 403, conta ou categoria indisponível 404, UUID reutilizado com outro conteúdo 409. Exemplo de erro 404 em JSON `{"code":"CATEGORY_NOT_FOUND","message":"Categoria nao encontrada."}`.
 
 ## Ativação pelo aplicativo
@@ -43,13 +43,12 @@ Consulte o [guia de publicação](PUBLICACAO.md) antes de atualizar o ambiente. 
 3. Para ampliar permissões, emita uma nova chave com as permissões necessárias, substitua a anterior no conector, valide e revogue a antiga. A tela lista identificador, permissões, último uso e situação. Em caso de exposição, revogue imediatamente.
 4. GET e POST `/muse/keys` e DELETE `/muse/keys/{id}` exigem sessão Bearer do dono. O POST recebe `password` e uma lista `scopes`. O banco retém o hash SHA-256 do segredo aleatório de 32 bytes e um UUID público independente. Nenhuma chave do conector administra outras chaves.
 
-## Aplicativo e Twilio
+## Aplicativo
 
 Publique backend e frontend juntos. Cadastro e login retornam `{"user":{...},"token":"..."}`. As rotas do aplicativo exigem `Authorization: Bearer <token>` com sessão de 12 horas. O frontend mantém a sessão na aba. Logout via POST /auth/logout retorna 204. O cliente deve fazer login novamente após a atualização. Revise credenciais antigas, sobretudo usuários legados com senha padrão.
 
 Com sessão do aplicativo, GET /contas-bancarias lista as contas e POST /contas-bancarias com `{"nome":"Nubank"}` cria uma conta. A chave do Muse não autoriza essas operações de administração.
 
-O simulador JSON exige a sessão do dono do telefone. Para os dois webhooks de formulário Twilio, configure TWILIO_AUTH_TOKEN e PUBLIC_API_URL (origem HTTPS externa sem barra final). Registre a URL exata sem parâmetros de consulta. Sem assinatura válida, o servidor retorna 401.
 
 ## Testes
 
@@ -60,3 +59,9 @@ Use somente um PostgreSQL descartável em 127.0.0.1:55432, banco e usuário post
 Emita uma nova chave com transactions:update. PATCH /transactions/{id} aceita um objeto com ao menos um de amount, date, status, description, accountId e categoryId. Exemplo: {"status":"PAID"}. A resposta 200 traz a transação inteira. Campos ausentes ficam intactos. Campos desconhecidos, type, null e corpo vazio geram 400 INVALID_REQUEST. Acesso inválido ou revogado gera 401, escopo ausente 403 e referências indisponíveis 404. Use um UUID em Idempotency-Key para repetir a resposta com segurança, inclusive após edições posteriores. Reutilizar o UUID com conteúdo diferente gera 409. Sem UUID o comando atribui valores absolutos.
 
 Contrato conferido com correcao-parcelas-patch-codex.md. Não envie comprovantes reais ao ambiente de teste. Não migre as chaves antigas. Para 4363,00 em 12 parcelas, a distribuição em centavos é 4 × 363,59 e 8 × 363,58. A diferença de 0,04 só deve ser corrigida com autorização.
+
+## Ampliação opcional
+
+O contrato OpenAPI é a referência dos métodos e permissões. A fase 1 utiliza o cadastro de categoria existente na interface. A partir da fase 3 também existe criação via categories:create. Atribua transactions:update para editar uma única parcela. Para uma série nativa inteira, use installments:update. Operações de exclusão, lote, criação de série e pagamento de fatura do conector geram pedidos 202. Revise o conteúdo em Muse e decida com a sessão do aplicativo. Repetir o pedido com a mesma chave de idempotência devolve o recibo inicial. Consulte novamente as transações para verificar o resultado.
+
+Não envie a chave por WhatsApp, e-mail ou chat. Use o formulário de credenciais do conector. Consulte as políticas da Meta e o escopo de cada chave antes de compartilhar dados.

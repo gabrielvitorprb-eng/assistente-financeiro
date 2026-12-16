@@ -84,7 +84,7 @@ public class UsuarioService {
                 });
 
         usuario.setNome(nome);
-        usuario.setEmail(email);
+        if (!email.equals(usuario.getEmail())) throw new IllegalArgumentException("Alteração de e-mail indisponível até nova verificação.");
         usuario.setTelefoneWhatsapp(telefoneWhatsapp);
         return toResponse(usuarioRepository.save(usuario));
     }
@@ -105,18 +105,6 @@ public class UsuarioService {
     public Usuario buscarPorId(Long id) {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario nao encontrado"));
-    }
-
-    @Transactional(readOnly = true)
-    public Usuario buscarPorTelefoneWhatsapp(String telefoneWhatsapp) {
-        String telefoneNormalizado = normalizarTelefone(telefoneWhatsapp);
-        return buscarUsuarioPorTelefonesPossiveis(telefoneNormalizado)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Telefone WhatsApp nao cadastrado"));
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<Usuario> buscarOptionalPorTelefoneWhatsapp(String telefoneWhatsapp) {
-        return buscarUsuarioPorTelefonesPossiveis(normalizarTelefone(telefoneWhatsapp));
     }
 
     public String normalizarTelefone(String telefone) {

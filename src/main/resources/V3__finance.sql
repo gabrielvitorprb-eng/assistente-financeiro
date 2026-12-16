@@ -40,3 +40,8 @@ create table if not exists solicitacoes (
  id bigint generated always as identity primary key, usuario_id bigint not null references usuarios,
  acao text not null, dados jsonb not null, criada timestamptz not null default now(), decisao boolean
 );
+alter table usuarios add column if not exists verificado boolean not null default false;
+create table if not exists email_codes (
+ digest char(64) primary key,usuario_id bigint not null references usuarios on delete cascade,
+ motivo varchar(10) not null, expira timestamptz not null, unique(usuario_id,motivo)
+);

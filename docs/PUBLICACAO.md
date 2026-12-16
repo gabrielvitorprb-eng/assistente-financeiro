@@ -23,12 +23,9 @@ Use o mesmo commit revisado no frontend e no backend. O login mudou e versões a
 | DB_PASSWORD | Senha do Neon |
 | SPRING_JPA_HIBERNATE_DDL_AUTO | `none` no banco existente |
 | FRONTEND_URL | Origem exata da Vercel com HTTPS, sem caminho |
-| PUBLIC_API_URL | Origem HTTPS externa do Render sem barra final, para Twilio |
-| TWILIO_AUTH_TOKEN | Segredo do Twilio, se utilizado |
 
 3. O Render fornece PORT. Faça o deploy manual da revisão aprovada. Verifique os logs até a conclusão da inicialização. Use `/openapi.json` para conferir a versão do contrato. Esse arquivo público sozinho não comprova que o banco está operacional.
 4. Não registre cabeçalhos de autenticação, senhas ou corpos de requisição de login e emissão de chave. Aplique limites de requisições no proxy de entrada para cadastro, login e emissão de chave. Valide o bloqueio de tentativas excessivas antes de abrir o acesso público.
-5. Se utilizar Twilio, configure o webhook POST em `https://HOST/webhook/twilio/whatsapp`. A URL externa deve corresponder à usada para validar a assinatura. Sem o segredo e a assinatura, o webhook rejeita a solicitação.
 
 ## 3. Vercel
 
@@ -42,3 +39,11 @@ Use o mesmo commit revisado no frontend e no backend. O login mudou e versões a
 - Em homologação, confira 401 sem credencial, 403 com chave sem o escopo, consulta de saldo com 200 e 401 após revogação. Teste duas inclusões com mesmo UUID e conteúdo. Devem devolver o mesmo ID e alterar o saldo uma única vez. Um corpo diferente com o mesmo UUID deve retornar 409.
 - Confirme CORS, logout, isolamento entre dois usuários e conferência dos valores anteriores. Só publique a revisão aprovada após essas verificações. Nenhuma etapa exige divulgar uma chave no chat.
 - Se a migração falhar, suspenda escritas, verifique os logs e a reversão da transação. Não exclua tabelas ou colunas novas. Se a versão apresentar falhas após o commit do banco, mantenha o acesso em manutenção, preserve os novos lançamentos e use o ponto de recuperação em outra branch para reconciliar alterações. Uma versão antiga sem autenticação não deve voltar a ficar exposta. Reative o serviço apenas com backend protegido e frontend compatível.
+
+## Segurança da versão 2
+
+Use um projeto de homologação vazio e a branch feature/finora-v2 com implantação manual. Faça backup antes da migração. O projeto existente e os lançamentos reais não são destino desses scripts. Cadastre FRONTEND_URL com a origem exata da prévia. No Vite use a URL HTTPS do backend sem barra final. A instalação depende de HTTPS e um navegador compatível.
+
+Sem SMTP a verificação e a recuperação retornam 503. Para ativá-las use somente uma conta autorizada sem custo, configure SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD, SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH e FINORA_FROM como variáveis privadas no serviço. STARTTLS é obrigatório. Confirme se o provedor gratuito permite SMTP de saída. Nunca grave as credenciais no Git ou Vite. O cadastro permite testes sem verificação. A recuperação exige e-mail previamente verificado. A troca de e-mail está bloqueada até implementar reverificação. Códigos são de uso único e expiram em 15 minutos. Trocas de senha revogam chaves e sessões.
+
+Não abrir ao público antes de validar SMTP e a entrega, exigir verificação, revisar a privacidade, concluir análise de retenção e confirmar limitação por cliente no proxy. O limitador em memória usa o IP observado pelo servidor, 24 chamadas por minuto por método sensível e 400 para as demais. Reiniciar ou escalar reinicia contadores. Um proxy pode agrupar usuários sob o mesmo IP. Não confie em cabeçalhos de IP enviados pelo cliente.

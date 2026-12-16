@@ -37,7 +37,7 @@ public class MuseService {
         public final int status;
         public final String code;
 
-        Problem(int status, String code, String message) {
+        public Problem(int status, String code, String message) {
             super(message);
             this.status = status;
             this.code = code;

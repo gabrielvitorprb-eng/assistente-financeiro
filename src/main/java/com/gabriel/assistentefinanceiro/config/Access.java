@@ -5,10 +5,7 @@ import jakarta.servlet.http.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -23,11 +20,6 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
     private final JdbcTemplate db;
     private final RequestLimits limits;
     private static final SecureRandom RANDOM = new SecureRandom();
-
-    @Value("${TWILIO_AUTH_TOKEN:}")
-    private String twilioToken;
-    @Value("${PUBLIC_API_URL:}")
-    private String publicUrl;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -70,7 +62,8 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
         res.setHeader("X-Frame-Options","DENY");
         res.setHeader("Referrer-Policy","no-referrer");
         boolean auth=controller==AuthController.class && Set.of("login","registrar").contains(name);
-        boolean sensitive=auth || (controller==MuseKeysController.class && name.equals("issue"));
+        boolean recovery=controller==SecurityController.class && Set.of("reset","forgot").contains(name);
+        boolean sensitive=controller==SecurityController.class || auth || (controller==MuseKeysController.class && name.equals("issue"));
         if (!limits.allow(req.getRemoteAddr()+":"+(sensitive?name:"api"),sensitive?24:400,System.currentTimeMillis())) {
             res.setStatus(429);
             res.setHeader("Retry-After","60");
@@ -78,11 +71,7 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
             res.getWriter().write("{\"code\":\"RATE_LIMITED\",\"message\":\"Aguarde um minuto.\"}");
             return false;
         }
-        if (auth) return true;
-        if (controller == WhatsappWebhookController.class && Set.of("receberTwilioNoWebhookPrincipal", "receberTwilio").contains(name)) {
-            if (validTwilio(req)) return true;
-            return deny(res, 401);
-        }
+        if (auth || recovery) return true;
         List<Long> owners;
         if (controller == MuseController.class) {
             var permission = method.getMethodAnnotation(MuseController.Scope.class);
@@ -122,18 +111,4 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
         return false;
     }
 
-    private boolean validTwilio(HttpServletRequest req) throws GeneralSecurityException {
-        String signature = req.getHeader("X-Twilio-Signature");
-        if (signature == null || twilioToken.isBlank() || !publicUrl.startsWith("https://")
-                || req.getQueryString() != null) return false;
-        StringBuilder data = new StringBuilder(publicUrl).append(req.getRequestURI());
-        for (var entry : new TreeMap<>(req.getParameterMap()).entrySet()) {
-            if (entry.getValue().length != 1) return false;
-            data.append(entry.getKey()).append(entry.getValue()[0]);
-        }
-        Mac mac = Mac.getInstance("HmacSHA1");
-        mac.init(new SecretKeySpec(twilioToken.getBytes(StandardCharsets.UTF_8), "HmacSHA1"));
-        return MessageDigest.isEqual(signature.getBytes(StandardCharsets.US_ASCII),
-                Base64.getEncoder().encode(mac.doFinal(data.toString().getBytes(StandardCharsets.UTF_8))));
-    }
 }

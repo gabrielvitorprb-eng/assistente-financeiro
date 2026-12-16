@@ -1,3 +1,4 @@
+import { Recovery, Policy } from "./Security";
 import React, { useState, useEffect } from "react";
 import { getJson, postJson, putJson, STORAGE_KEY } from "../services/api";
 export { AuthScreen, Profile, useStoredUser };
@@ -139,6 +140,8 @@ function AuthScreen({ onAuthenticated }) {
                 : "Cadastrar"}
           </button>
         </form>
+        {mode === "login" && <Recovery />}
+        <Policy />
 
         <button
           className="ghost-button"
@@ -248,6 +251,7 @@ function Profile({ usuario, onProfileLoaded, onProfileSaved }) {
           <input
             required
             type="email"
+            readOnly
             value={form.email}
             onChange={(event) => updateField("email", event.target.value)}
           />
@@ -302,12 +306,12 @@ function Notice({ text, type = "info" }) {
 
 export function Simulator({ usuario }) {
   const [form, setForm] = useState({
-    descricao: "Notebook para estudos",
-    valor: "2500",
+    descricao: "",
+    valor: "",
     formaPagamento: "CREDITO",
-    quantidadeParcelas: "5",
-    anoImpactado: "2026",
-    mesImpactado: "5",
+    quantidadeParcelas: "1",
+    anoImpactado: String(new Date().getFullYear()),
+    mesImpactado: String(new Date().getMonth()+1),
   });
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -345,7 +349,7 @@ export function Simulator({ usuario }) {
     <section className="simulator-layout">
       <form className="panel form-panel" onSubmit={submit}>
         <label>
-          Descricao
+          Descrição
           <input
             value={form.descricao}
             onChange={(event) => updateField("descricao", event.target.value)}
