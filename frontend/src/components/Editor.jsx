@@ -246,8 +246,17 @@ export default function Editor() {
                         numbers.includes(n)
                           ? n === "opening"
                             ? 0
-                            : 0.01
+                            : ["count", "closingDay", "dueDay"].includes(n)
+                              ? 1
+                              : 0.01
                           : undefined
+                      }
+                      max={
+                        n === "count"
+                          ? 120
+                          : ["closingDay", "dueDay"].includes(n)
+                            ? 31
+                            : undefined
                       }
                       readOnly={k === "invoice-pay" && n === "amount"}
                       defaultValue={initial[n]}

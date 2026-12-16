@@ -62,7 +62,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -117,7 +124,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -187,6 +201,12 @@
                       "type": "integer",
                       "format": "int64",
                       "minimum": 1
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "isDefault": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -194,7 +214,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -220,11 +247,12 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "minLength": 1
                   },
                   "opening": {
                     "type": "number",
-                    "minimum": 0.01,
+                    "minimum": 0,
                     "multipleOf": 0.01,
                     "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
                   }
@@ -288,7 +316,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -358,6 +393,9 @@
                       "type": "integer",
                       "format": "int64",
                       "minimum": 1
+                    },
+                    "name": {
+                      "type": "string"
                     }
                   }
                 }
@@ -365,7 +403,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -391,19 +436,25 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "minLength": 1
                   },
                   "color": {
                     "type": "string",
-                    "maxLength": 100
+                    "pattern": "^#[0-9a-fA-F]{6}$"
                   },
                   "icon": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 32
                   },
                   "kind": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "enum": [
+                      "BOTH",
+                      "INCOME",
+                      "EXPENSE"
+                    ]
                   }
                 }
               },
@@ -465,7 +516,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -566,7 +624,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -659,7 +724,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -708,8 +780,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/CardsRow"
                   }
                 }
               }
@@ -746,7 +817,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -823,7 +901,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -852,7 +937,8 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "minLength": 1
                   },
                   "limit": {
                     "type": "number",
@@ -896,8 +982,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/InvoicesRow"
                   }
                 }
               }
@@ -934,7 +1019,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -952,8 +1044,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/GoalsRow"
                   }
                 }
               }
@@ -990,7 +1081,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1008,8 +1106,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/BudgetsRow"
                   }
                 }
               }
@@ -1046,7 +1143,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1064,8 +1168,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/InstallmentsRow"
                   }
                 }
               }
@@ -1102,7 +1205,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1185,7 +1295,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1243,7 +1360,8 @@
                   "count": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 120
+                    "maximum": 120,
+                    "description": "Distribuição do resto em centavos nas primeiras parcelas. Em cartão, fechamento e vencimento determinam a primeira data."
                   },
                   "cardId": {
                     "type": "integer",
@@ -1282,8 +1400,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/SummaryRow"
                   }
                 }
               }
@@ -1320,7 +1437,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1338,8 +1462,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/DueRow"
                   }
                 }
               }
@@ -1376,7 +1499,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1394,8 +1524,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/TransfersRow"
                   }
                 }
               }
@@ -1432,7 +1561,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1509,7 +1645,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1636,6 +1779,9 @@
                       "type": "integer",
                       "format": "int64",
                       "minimum": 1
+                    },
+                    "name": {
+                      "type": "string"
                     }
                   }
                 }
@@ -1643,7 +1789,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1675,19 +1828,25 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "minLength": 1
                   },
                   "color": {
                     "type": "string",
-                    "maxLength": 100
+                    "pattern": "^#[0-9a-fA-F]{6}$"
                   },
                   "icon": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 32
                   },
                   "kind": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "enum": [
+                      "BOTH",
+                      "INCOME",
+                      "EXPENSE"
+                    ]
                   }
                 }
               },
@@ -1780,7 +1939,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1899,7 +2065,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2016,10 +2189,8 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "id": {
-                      "type": "integer",
-                      "format": "int64",
-                      "minimum": 1
+                    "ok": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -2027,7 +2198,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2062,7 +2240,8 @@
                   },
                   "name": {
                     "type": "string",
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "minLength": 1
                   },
                   "limit": {
                     "type": "number",
@@ -2174,7 +2353,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2314,7 +2500,14 @@
             }
           },
           "429": {
-            "description": "Limite temporário de requisições."
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2671,6 +2864,357 @@
         "example": {
           "categoryId": 3,
           "status": "PAID"
+        }
+      },
+      "CardsRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "nome": {
+            "type": "string"
+          },
+          "limite": {
+            "type": "number",
+            "example": 25.99
+          },
+          "dia_fechamento": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "dia_vencimento": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "disponivel": {
+            "type": "number",
+            "example": 25.99
+          }
+        }
+      },
+      "InvoicesRow": {
+        "type": "object",
+        "properties": {
+          "cartao_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "mes": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22"
+          },
+          "total": {
+            "type": "number",
+            "example": 25.99
+          },
+          "aberto": {
+            "type": "number",
+            "example": 25.99
+          }
+        }
+      },
+      "GoalsRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "nome": {
+            "type": "string"
+          },
+          "alvo": {
+            "type": "number",
+            "example": 25.99
+          },
+          "prazo": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22"
+          },
+          "salvo": {
+            "type": "number",
+            "example": 25.99
+          }
+        }
+      },
+      "BudgetsRow": {
+        "type": "object",
+        "properties": {
+          "categoria_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "mes": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22"
+          },
+          "valor": {
+            "type": "number",
+            "example": 25.99
+          }
+        }
+      },
+      "SummaryRow": {
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "ENTRADA",
+              "SAIDA"
+            ]
+          },
+          "pendente": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "number",
+            "example": 25.99
+          }
+        }
+      },
+      "TransfersRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "origem": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "destino": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "valor": {
+            "type": "number",
+            "example": 25.99
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22"
+          }
+        }
+      },
+      "InstallmentsRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number",
+            "example": 25.99
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "ENTRADA",
+              "SAIDA"
+            ]
+          },
+          "categoria_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "conta_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "pendente": {
+            "type": "boolean"
+          },
+          "forma_pagamento": {
+            "type": "string"
+          },
+          "origem": {
+            "type": "string",
+            "nullable": true
+          },
+          "banco_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "serie_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "parcelas": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "cartao_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "example": 25.99,
+            "nullable": true
+          },
+          "compra": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22",
+            "nullable": true
+          },
+          "primeira": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22",
+            "nullable": true
+          },
+          "recorrente": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "DueRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number",
+            "example": 25.99
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "ENTRADA",
+              "SAIDA"
+            ]
+          },
+          "categoria_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "conta_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "pendente": {
+            "type": "boolean"
+          },
+          "forma_pagamento": {
+            "type": "string"
+          },
+          "origem": {
+            "type": "string",
+            "nullable": true
+          },
+          "banco_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "serie_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "parcelas": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "cartao_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "example": 25.99,
+            "nullable": true
+          },
+          "compra": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22",
+            "nullable": true
+          },
+          "primeira": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-22",
+            "nullable": true
+          },
+          "recorrente": {
+            "type": "boolean",
+            "nullable": true
+          }
         }
       }
     }
