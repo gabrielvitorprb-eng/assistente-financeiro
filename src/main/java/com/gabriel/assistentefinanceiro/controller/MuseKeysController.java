@@ -18,8 +18,32 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/muse/keys")
 @RequiredArgsConstructor
 public class MuseKeysController {
-    private static final Set<String> ALLOWED = Set.of("balance:read", "accounts:read", "categories:read",
-            "transactions:read", "transactions:create", "transactions:update");
+    private static final Set<String> ALLOWED = Set.of(
+            "balance:read",
+            "accounts:read",
+            "categories:read",
+            "transactions:read",
+            "transactions:create",
+            "transactions:update",
+            "cards:read",
+            "invoices:read",
+            "goals:read",
+            "budgets:read",
+            "installments:read",
+            "summary:read",
+            "due:read",
+            "transfers:read",
+            "accounts:create",
+            "categories:create",
+            "categories:update",
+            "transactions:delete",
+            "installments:create",
+            "installments:update",
+            "transfers:create",
+            "cards:create",
+            "cards:update",
+            "invoices:pay",
+            "imports:create");
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate db;
     private final UsuarioService users;

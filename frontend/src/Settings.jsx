@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-const permissions = {
-  'balance:read': 'Consultar saldo',
-  'accounts:read': 'Listar contas',
-  'categories:read': 'Listar categorias',
-  'transactions:read': 'Consultar lançamentos',
-  'transactions:create': 'Criar receitas e despesas',
-  'transactions:update': 'Editar lançamentos (altera saldos)',
-};
-
+import { permissions } from './services/scopes';
 export function MuseKeys({ api }) {
   const [keys, setKeys] = useState([]);
   const [issued, setIssued] = useState(null);

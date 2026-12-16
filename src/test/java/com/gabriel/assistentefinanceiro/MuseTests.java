@@ -312,4 +312,34 @@ class MuseTests {
         mvc.perform(get("/finora").header("Authorization",bearer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance.total").value(-253.59)).andExpect(jsonPath("$.invoices.length()").value(12));
     }
+    @Test
+    void confirmationIsSessionOnly() throws Exception {
+        String path=BASE+"/transactions/delete-request";
+        long cat=db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        long id=json.readTree(send("""
+            {"type":"EXPENSE","amount":10,"categoryId":%d,"description":"Teste","status":"PAID"}
+            """.formatted(cat),UUID.randomUUID().toString(),201)).get("id").asLong();
+        var request=post(path).header("X-API-Key",key).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content("{\"id\":"+id+"}");
+        mvc.perform(request).andExpect(status().isForbidden());
+        db.update("update integration_keys set scopes=array['transactions:delete'] where digest=?",Access.digest(key));
+        String reply=mvc.perform(request).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        mvc.perform(request).andExpect(content().json(reply));
+        var body="{\"id\":"+json.readTree(reply).get("requestId").asLong()+"}";
+        mvc.perform(post("/finora/approve").header("X-API-Key",key).contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        assertEquals(1,db.queryForObject("select count(*) from lancamentos where id=?",Integer.class,id));
+        command("approve",body,200);
+        command("approve",body,409);
+        assertEquals(0,db.queryForObject("select count(*) from lancamentos where id=?",Integer.class,id));
+    }
+
+    @Test
+    void limitResets() {
+        var limit=new com.gabriel.assistentefinanceiro.config.RequestLimits();
+        assertTrue(limit.allow("A",1,1));
+        assertFalse(limit.allow("A",1,2));
+        assertTrue(limit.allow("B",1,3));
+        assertTrue(limit.allow("A",1,60001));
+    }
 }

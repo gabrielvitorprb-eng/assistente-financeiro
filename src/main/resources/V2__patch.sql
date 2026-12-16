@@ -1,3 +1,3 @@
 alter table integration_keys drop constraint if exists integration_keys_scopes_check;
 alter table integration_keys add constraint integration_keys_scopes_check check
-(scopes <@ array['balance:read','accounts:read','categories:read','transactions:read','transactions:create','transactions:update']);
+(scopes <@ array['balance:read','accounts:read','categories:read','transactions:read','transactions:create','transactions:update','cards:read','invoices:read','goals:read','budgets:read','installments:read','summary:read','due:read','transfers:read','accounts:create','categories:create','categories:update','transactions:delete','installments:create','installments:update','transfers:create','cards:create','cards:update','invoices:pay','imports:create']);

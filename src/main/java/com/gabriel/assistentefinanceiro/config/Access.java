@@ -21,6 +21,7 @@ import org.springframework.web.servlet.config.annotation.*;
 @RequiredArgsConstructor
 public class Access implements HandlerInterceptor, WebMvcConfigurer {
     private final JdbcTemplate db;
+    private final RequestLimits limits;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Value("${TWILIO_AUTH_TOKEN:}")
@@ -65,7 +66,19 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
         Class<?> controller = method.getBeanType();
         String name = method.getMethod().getName();
         res.setHeader("Cache-Control", "no-store");
-        if (controller == AuthController.class && Set.of("login", "registrar").contains(name)) return true;
+        res.setHeader("X-Content-Type-Options","nosniff");
+        res.setHeader("X-Frame-Options","DENY");
+        res.setHeader("Referrer-Policy","no-referrer");
+        boolean auth=controller==AuthController.class && Set.of("login","registrar").contains(name);
+        boolean sensitive=auth || (controller==MuseKeysController.class && name.equals("issue"));
+        if (!limits.allow(req.getRemoteAddr()+":"+(sensitive?name:"api"),sensitive?24:400,System.currentTimeMillis())) {
+            res.setStatus(429);
+            res.setHeader("Retry-After","60");
+            res.setContentType("application/json");
+            res.getWriter().write("{\"code\":\"RATE_LIMITED\",\"message\":\"Aguarde um minuto.\"}");
+            return false;
+        }
+        if (auth) return true;
         if (controller == WhatsappWebhookController.class && Set.of("receberTwilioNoWebhookPrincipal", "receberTwilio").contains(name)) {
             if (validTwilio(req)) return true;
             return deny(res, 401);
@@ -93,6 +106,9 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
                     Long.class, digest(header.substring(7)));
         }
         if (owners.isEmpty()) return deny(res, 401);
+        if(controller==MuseController.class || controller==MuseKeysController.class || controller==LancamentoController.class)
+            db.update("insert into operacoes(usuario_id,acao,canal) values(?,?,?)", owners.getFirst(),
+                    "requisição: "+name,controller==MuseController.class?"Muse":"Finora");
         req.setAttribute("owner", owners.getFirst());
         return true;
     }
