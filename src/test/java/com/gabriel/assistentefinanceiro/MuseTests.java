@@ -245,6 +245,16 @@ class MuseTests {
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         for(String body:java.util.List.of("{\"categoryId\":"+otherCat+"}","{\"accountId\":"+otherAccount+"}"))
             mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content(body)).andExpect(status().isNotFound());
+        long car=db.queryForObject("select max(id) from categorias where usuario_id=?",Long.class,owner);
+        long account=db.queryForObject("select id from contas_bancarias where usuario_id=?",Long.class,owner);
+        mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content("{\"categoryId\":"+car+"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.categoryId").value(car))
+                .andExpect(jsonPath("$.accountId").value(account)).andExpect(jsonPath("$.amount").value(363.58))
+                .andExpect(jsonPath("$.date").value("2026-12-10")).andExpect(jsonPath("$.status").value("PENDING"));
+        for(int i=0;i<2;i++) {
+            mvc.perform(patch(path).header("X-API-Key",key).contentType("application/json").content(paid)).andExpect(status().isOk());
+            mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(jsonPath("$.total").value(-363.58));
+        }
         String uuid=UUID.randomUUID().toString();
         for(int i=0;i<2;i++) mvc.perform(patch(path).header("X-API-Key",key).header("Idempotency-Key",uuid)
                 .contentType("application/json").content(paid)).andExpect(status().isOk())

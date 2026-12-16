@@ -41,6 +41,7 @@ public record TransactionPatch(BigDecimal amount, String description, Long categ
                 amount = node.get("amount").decimalValue();
                 if (amount.signum()<=0 || amount.scale()>2 || amount.precision()-amount.scale()>17) throw invalid();
             }
+            if (node.has("date") && !node.get("date").asString().matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw invalid();
             return new TransactionPatch(amount, description, id(node.get("categoryId")), id(node.get("accountId")),
                     node.has("date") ? LocalDate.parse(node.get("date").stringValue()) : null,
                     node.has("status") ? Status.valueOf(node.get("status").stringValue()) : null);
