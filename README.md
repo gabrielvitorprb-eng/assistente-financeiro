@@ -6,6 +6,7 @@ Versão de homologação com dados sintéticos. O aplicativo funciona sem o Muse
 - [Arquitetura e regras de negócio](docs/DOCUMENTACAO_TECNICA.md)
 - [Muse e autorização pelo usuário](docs/MUSE.md)
 - [Testes e restrições](docs/TESTES.md)
+- [Relatório da fase 7 e acesso à prévia](docs/HOMOLOGACAO_FINORA.md)
 - [Contrato OpenAPI](src/main/resources/static/openapi.json)
 - [Frontend e PWA](frontend/README.md)
 
