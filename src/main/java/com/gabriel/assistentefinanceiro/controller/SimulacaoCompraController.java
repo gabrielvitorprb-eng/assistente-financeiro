@@ -5,6 +5,8 @@ import com.gabriel.assistentefinanceiro.dto.SimulacaoCompraResponse;
 import com.gabriel.assistentefinanceiro.service.SimulacaoCompraService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.gabriel.assistentefinanceiro.config.Access;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,7 +23,8 @@ public class SimulacaoCompraController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SimulacaoCompraResponse simular(@Valid @RequestBody SimulacaoCompraRequest request) {
+    public SimulacaoCompraResponse simular(@RequestAttribute Long owner, @Valid @RequestBody SimulacaoCompraRequest request) {
+        Access.require(owner, request.usuarioId());
         return simulacaoCompraService.simular(request);
     }
 }

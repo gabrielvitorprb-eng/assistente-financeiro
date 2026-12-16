@@ -1,0 +1,56 @@
+# Conector financeiro do Muse
+
+Use a URL HTTPS pública do backend seguida de `/api/integrations/v1`. Para desenvolvimento, use `http://localhost:8080/api/integrations/v1` diretamente no backend. O proxy Vite remove o primeiro `/api`. A publicação da branch não ativa o conector em produção.
+
+## Contrato
+
+Envie `X-API-Key` em todas as operações. O proprietário vem da chave. IDs são inteiros positivos de 64 bits, compatíveis com o cadastro existente. Valores em BRL. Recomenda-se pedir confirmação antes de cada inclusão no WhatsApp.
+
+| Método e caminho | Escopo | Exemplo de resposta 200 |
+|---|---|---|
+| GET /balance | balance:read | `{"total":100,"accounts":[{"accountId":1,"balance":100}]}` |
+| GET /accounts | accounts:read | `[{"id":1,"name":"Principal","isDefault":true}]` |
+| GET /categories | categories:read | `[{"id":7,"name":"Mercado"}]` |
+| GET /transactions?from=2026-12-01&to=2026-12-31&limit=50 | transactions:read | `[{"id":42,"type":"EXPENSE","amount":84.90,"description":"Mercado","accountId":1,"categoryId":7,"date":"2026-12-16","status":"PAID"}]` |
+
+Filtros opcionais, datas inclusivas em ordem decrescente e desempate pelo maior ID. O limite padrão é 50, de 1 a 200.
+
+### POST /transactions
+
+Exige `transactions:create`, `Content-Type: application/json` e `Idempotency-Key` com um UUID novo por lançamento. Para repetir, mantenha o UUID e o corpo. O servidor guarda a resposta original por usuário mesmo após rotação de chave, edição ou exclusão do lançamento.
+
+```json
+{"type":"EXPENSE","amount":84.90,"description":"Mercado","accountId":1,"categoryId":7,"date":"2026-12-16","status":"PAID"}
+```
+
+Resposta 201, inclusive na repetição idêntica.
+
+```json
+{"id":42,"type":"EXPENSE","amount":84.90,"description":"Mercado","accountId":1,"categoryId":7,"date":"2026-12-16","status":"PAID"}
+```
+
+- `INCOME` ou `EXPENSE`, valor positivo de até 17 dígitos inteiros e duas casas decimais. Descrição obrigatória de até 255 caracteres. Categoria obrigatória.
+- Sem `date`, vale a data atual em `America/Sao_Paulo`. Sem `accountId`, vale a conta Principal.
+- O saldo acumulado soma as entradas e subtrai as saídas `PAID`. Lançamentos `PENDING` aparecem no histórico e podem ser liquidados pelo aplicativo. O dashboard mensal também considera renda mensal e contas fixas planejadas, que ficam fora do saldo bancário.
+- Erros de entrada retornam 400, credencial inválida ou revogada 401, escopo insuficiente 403, conta ou categoria indisponível 404, UUID reutilizado com outro conteúdo 409. Exemplo de erro 404 em JSON `{"code":"CATEGORY_NOT_FOUND","message":"Categoria nao encontrada."}`.
+
+## Ativação pelo aplicativo
+
+Consulte o [guia de publicação](PUBLICACAO.md) antes de atualizar o ambiente. O [contrato OpenAPI em JSON](../src/main/resources/static/openapi.json) é servido pelo backend em `/openapi.json`. Ao importar o arquivo local, informe a origem HTTPS do Render para resolver a URL relativa.
+
+1. Entre no aplicativo, abra **Contas** e cadastre as contas adicionais. A conta Principal recebe os lançamentos antigos sem conta.
+2. Em **Muse**, comece com **Consultar saldo**, confirme a senha e selecione **Gerar chave**. A chave só aparece na resposta de criação. Copie-a para o formulário seguro do Muse, feche o painel e limpe a área de transferência. Nunca envie o segredo por mensagens.
+3. Para ampliar permissões, emita uma nova chave com as permissões necessárias, substitua a anterior no conector, valide e revogue a antiga. A tela lista identificador, permissões, último uso e situação. Em caso de exposição, revogue imediatamente.
+4. GET e POST `/muse/keys` e DELETE `/muse/keys/{id}` exigem sessão Bearer do dono. O POST recebe `password` e uma lista `scopes`. O banco retém o hash SHA-256 do segredo aleatório de 32 bytes e um UUID público independente. Nenhuma chave do conector administra outras chaves.
+
+## Aplicativo e Twilio
+
+Publique backend e frontend juntos. Cadastro e login retornam `{"user":{...},"token":"..."}`. As rotas do aplicativo exigem `Authorization: Bearer <token>` com sessão de 12 horas. O frontend mantém a sessão na aba. Logout via POST /auth/logout retorna 204. O cliente deve fazer login novamente após a atualização. Revise credenciais antigas, sobretudo usuários legados com senha padrão.
+
+Com sessão do aplicativo, GET /contas-bancarias lista as contas e POST /contas-bancarias com `{"nome":"Nubank"}` cria uma conta. A chave do Muse não autoriza essas operações de administração.
+
+O simulador JSON exige a sessão do dono do telefone. Para os dois webhooks de formulário Twilio, configure TWILIO_AUTH_TOKEN e PUBLIC_API_URL (origem HTTPS externa sem barra final). Registre a URL exata sem parâmetros de consulta. Sem assinatura válida, o servidor retorna 401.
+
+## Testes
+
+Use somente um PostgreSQL descartável em 127.0.0.1:55432, banco e usuário postgres com acesso local de teste. O teste insere registros e aplica o schema. Execute `MUSE_TEST_POSTGRES=true bash mvnw test`. Para o frontend, execute `npm ci` e `npm run build` em frontend/.

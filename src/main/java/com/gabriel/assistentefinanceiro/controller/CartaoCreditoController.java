@@ -6,6 +6,8 @@ import com.gabriel.assistentefinanceiro.service.CartaoCreditoService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import com.gabriel.assistentefinanceiro.config.Access;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,12 +26,14 @@ public class CartaoCreditoController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CartaoCreditoResponse criar(@Valid @RequestBody CartaoCreditoRequest request) {
+    public CartaoCreditoResponse criar(@RequestAttribute Long owner, @Valid @RequestBody CartaoCreditoRequest request) {
+        Access.require(owner, request.usuarioId());
         return cartaoCreditoService.criar(request);
     }
 
     @GetMapping
-    public List<CartaoCreditoResponse> listar(@RequestParam Long usuarioId) {
+    public List<CartaoCreditoResponse> listar(@RequestAttribute Long owner, @RequestParam Long usuarioId) {
+        Access.require(owner, usuarioId);
         return cartaoCreditoService.listar(usuarioId);
     }
 }

@@ -14,6 +14,8 @@ public record LancamentoResponse(
         FormaPagamento formaPagamento,
         Long usuarioId,
         Long categoriaId,
-        String categoriaNome
+        String categoriaNome,
+        boolean pendente,
+        Long contaId
 ) {
 }

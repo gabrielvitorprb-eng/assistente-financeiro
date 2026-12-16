@@ -6,6 +6,8 @@ import com.gabriel.assistentefinanceiro.service.CategoriaService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import com.gabriel.assistentefinanceiro.config.Access;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,28 +29,34 @@ public class CategoriaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CategoriaResponse criar(@Valid @RequestBody CategoriaRequest request) {
+    public CategoriaResponse criar(@RequestAttribute Long owner, @Valid @RequestBody CategoriaRequest request) {
+        Access.require(owner, request.usuarioId());
         return categoriaService.criar(request);
     }
 
     @GetMapping
-    public List<CategoriaResponse> listar(@RequestParam Long usuarioId) {
+    public List<CategoriaResponse> listar(@RequestAttribute Long owner, @RequestParam Long usuarioId) {
+        Access.require(owner, usuarioId);
         return categoriaService.listar(usuarioId);
     }
 
     @GetMapping("/{id}")
-    public CategoriaResponse buscar(@PathVariable Long id) {
+    public CategoriaResponse buscar(@RequestAttribute Long owner, @PathVariable Long id) {
+        Access.require(owner, categoriaService.buscar(id).usuarioId());
         return categoriaService.buscar(id);
     }
 
     @PutMapping("/{id}")
-    public CategoriaResponse atualizar(@PathVariable Long id, @Valid @RequestBody CategoriaRequest request) {
+    public CategoriaResponse atualizar(@RequestAttribute Long owner, @PathVariable Long id, @Valid @RequestBody CategoriaRequest request) {
+        Access.require(owner, categoriaService.buscar(id).usuarioId());
+        Access.require(owner, request.usuarioId());
         return categoriaService.atualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void excluir(@PathVariable Long id) {
+    public void excluir(@RequestAttribute Long owner, @PathVariable Long id) {
+        Access.require(owner, categoriaService.buscar(id).usuarioId());
         categoriaService.excluir(id);
     }
 }

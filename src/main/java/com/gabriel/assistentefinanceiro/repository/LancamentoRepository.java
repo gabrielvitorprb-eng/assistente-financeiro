@@ -23,6 +23,7 @@ public interface LancamentoRepository extends JpaRepository<Lancamento, Long> {
             join fetch l.usuario
             join fetch l.categoria
             where l.usuario.id = :usuarioId
+            and coalesce(l.pendente, false) = false
             and l.data between :inicio and :fim
             """)
     List<Lancamento> findByUsuarioIdAndDataBetweenComCategoria(

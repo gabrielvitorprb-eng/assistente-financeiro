@@ -3,6 +3,7 @@ package com.gabriel.assistentefinanceiro.config;
 import com.gabriel.assistentefinanceiro.repository.UsuarioRepository;
 import com.gabriel.assistentefinanceiro.service.UsuarioService;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,16 +14,26 @@ public class DadosIniciaisConfig {
 
     @Bean
     ApplicationRunner dadosIniciais(
+            TransactionTemplate transaction,
+            MuseMigration migration,
+            @org.springframework.beans.factory.annotation.Value("${app.migrate-legacy-users:false}") boolean legacy,
             JdbcTemplate jdbcTemplate,
             UsuarioRepository usuarioRepository,
             UsuarioService usuarioService,
             PasswordEncoder passwordEncoder
     ) {
-        return args -> {
-            atualizarSchemaUsuarios(jdbcTemplate);
-            criptografarSenhasLegadas(usuarioRepository, passwordEncoder);
-            usuarioRepository.findAll().forEach(usuarioService::criarCategoriasPadrao);
-        };
+        return args -> transaction.executeWithoutResult(status -> {
+            jdbcTemplate.execute("set local lock_timeout = '5s'");
+            jdbcTemplate.execute("select pg_advisory_xact_lock(83270941)");
+            if (legacy) {
+                atualizarSchemaUsuarios(jdbcTemplate);
+                criptografarSenhasLegadas(usuarioRepository, passwordEncoder);
+            }
+            migration.apply();
+            if (legacy) {
+                usuarioRepository.findAll().forEach(usuarioService::criarCategoriasPadrao);
+            }
+        });
     }
 
     private void atualizarSchemaUsuarios(JdbcTemplate jdbcTemplate) {
@@ -37,7 +48,7 @@ public class DadosIniciaisConfig {
                 """);
         jdbcTemplate.execute("""
                 update usuarios
-                set senha = '123456'
+                set senha = gen_random_uuid()::text
                 where senha is null or senha = ''
                 """);
         jdbcTemplate.execute("""
@@ -63,7 +74,7 @@ public class DadosIniciaisConfig {
         jdbcTemplate.execute("""
                 update usuarios
                 set telefone_whatsapp = regexp_replace(telefone_whatsapp, '[whatsapp:\\+\\.\\s\\(\\)-]', '', 'g')
-                where telefone_whatsapp is not null
+                where telefone_whatsapp ~ '[^0-9]'
                 """);
         jdbcTemplate.execute("""
                 update usuarios usuario
@@ -90,7 +101,7 @@ public class DadosIniciaisConfig {
                 .filter(usuario -> usuario.getSenha() == null || !usuario.getSenha().startsWith("$2"))
                 .forEach(usuario -> {
                     String senhaAtual = usuario.getSenha();
-                    String senhaParaCriptografar = (senhaAtual == null || senhaAtual.isBlank()) ? "123456" : senhaAtual;
+                    String senhaParaCriptografar = (senhaAtual == null || senhaAtual.isBlank()) ? java.util.UUID.randomUUID().toString() : senhaAtual;
                     usuario.setSenha(passwordEncoder.encode(senhaParaCriptografar));
                     usuarioRepository.save(usuario);
                 });

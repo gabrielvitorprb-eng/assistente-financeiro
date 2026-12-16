@@ -25,6 +25,11 @@ import lombok.Setter;
 @Entity
 @Table(name = "lancamentos")
 public class Lancamento {
+    @Column(name = "conta_id")
+    private Long contaId;
+
+    private Boolean pendente;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

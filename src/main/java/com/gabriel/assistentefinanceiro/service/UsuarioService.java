@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final BankAccounts accounts;
     private final CategoriaRepository categoriaRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -37,12 +38,16 @@ public class UsuarioService {
         if (existeTelefoneWhatsappCadastrado(telefoneWhatsapp)) {
             throw new IllegalArgumentException("Telefone WhatsApp ja cadastrado");
         }
+        if (request.senha().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("A senha deve ter no máximo 72 bytes.");
+        }
         Usuario usuario = usuarioRepository.save(new Usuario(
                 request.nome().trim(),
                 email,
                 passwordEncoder.encode(request.senha()),
                 telefoneWhatsapp
         ));
+        accounts.createDefault(usuario.getId());
         criarCategoriasPadrao(usuario);
         return toResponse(usuario);
     }
@@ -88,9 +93,10 @@ public class UsuarioService {
     public UsuarioResponse login(AuthRequest request) {
         String email = request.email().trim().toLowerCase();
         Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("Email ou senha invalidos"));
-        if (!passwordEncoder.matches(request.senha(), usuario.getSenha())) {
-            throw new IllegalArgumentException("Email ou senha invalidos");
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED));
+        if (request.senha().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
+                || !passwordEncoder.matches(request.senha(), usuario.getSenha())) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
         }
         return toResponse(usuario);
     }
