@@ -50,7 +50,8 @@ public class MuseService {
 
     public Balance balance(long owner) {
         var rows = db.query("""
-                select a.id, coalesce(sum(case when l.tipo='ENTRADA' then l.valor else -l.valor end),0)
+                select a.id, a.inicial + coalesce((select sum(case when t.destino=a.id then t.valor else -t.valor end)
+                from transferencias t where t.usuario_id=a.usuario_id and a.id in (t.origem,t.destino)),0) + coalesce(sum(case when l.tipo='ENTRADA' then l.valor else -l.valor end),0)
                 from contas_bancarias a left join lancamentos l
                 on l.usuario_id=a.usuario_id and (l.conta_id=a.id or (l.conta_id is null and a.padrao))
                 and not coalesce(l.pendente,false)

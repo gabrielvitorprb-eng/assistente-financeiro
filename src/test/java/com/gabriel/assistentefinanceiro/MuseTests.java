@@ -270,4 +270,46 @@ class MuseTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.amount").value(363.59));
         mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(jsonPath("$.total").value(0));
     }
+
+    private tools.jackson.databind.JsonNode command(String action,String payload,int expected) throws Exception {
+        var r=mvc.perform(post("/finora/"+action).header("Authorization",bearer)
+                .header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(payload))
+                .andExpect(status().is(expected)).andReturn().getResponse();
+        return json.readTree(r.getContentAsString());
+    }
+
+    @Test
+    void financeFlow() throws Exception {
+        long category=db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        long a=db.queryForObject("select id from contas_bancarias where usuario_id=?",Long.class,owner);
+        long b=command("accounts","{\"name\":\"Carteira\",\"opening\":100}",200).get("id").asLong();
+        command("transfers","""
+                {"fromAccountId":%d,"toAccountId":%d,"date":"2026-01-10","amount":30}
+                """.formatted(b,a),200);
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(jsonPath("$.total").value(100))
+                .andExpect(jsonPath("$.accounts[0].balance").value(30));
+        long card=command("cards","""
+                {"name":"Teste","limit":5000,"closingDay":15,"dueDay":22}
+                """,200).get("id").asLong();
+        var series=command("installments","""
+                {"accountId":%d,"categoryId":%d,"cardId":%d,"count":12,"description":"Teste","amount":4363,"date":"2026-08-16"}
+                """.formatted(a,category,card),200);
+        assertEquals("2026-09-22",series.get("firstDue").asString());
+        assertEquals("4363.00",db.queryForObject("select sum(valor)::text from lancamentos where usuario_id=?",String.class,owner));
+        assertEquals(4,db.queryForObject("select count(*) from lancamentos where usuario_id=? and valor=363.59",Integer.class,owner));
+        String payment="""
+                {"accountId":%d,"cardId":%d,"date":"2026-09-22","amount":363.59}
+                """.formatted(a,card);
+        command("invoice-pay",payment,200);
+        command("invoice-pay",payment,409);
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(jsonPath("$.total").value(-263.59));
+        String batch="""
+                {"items":[{"source":"OFX","reference":"bank-1","type":"INCOME","categoryId":%d,"accountId":%d,
+                "description":"Teste","amount":10,"date":"2026-01-02"}]}
+                """.formatted(category,a);
+        command("imports",batch,200);
+        command("imports",batch,409);
+        mvc.perform(get("/finora").header("Authorization",bearer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance.total").value(-253.59)).andExpect(jsonPath("$.invoices.length()").value(12));
+    }
 }

@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(com.gabriel.assistentefinanceiro.service.MuseService.Problem.class)
+    ResponseEntity<?> problem(com.gabriel.assistentefinanceiro.service.MuseService.Problem e) {
+        return ResponseEntity.status(e.status).body(java.util.Map.of("code",e.code,"message",e.getMessage()));
+    }
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<ErroResponse> tratarNaoEncontrado(RecursoNaoEncontradoException exception) {
