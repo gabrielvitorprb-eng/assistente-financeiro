@@ -15,6 +15,7 @@ public record LancamentoResponse(
         Long usuarioId,
         Long categoriaId,
         String categoriaNome,
-        boolean pendente
+        boolean pendente,
+        Long contaId
 ) {
 }

@@ -3,7 +3,6 @@ package com.gabriel.assistentefinanceiro.service;
 import com.gabriel.assistentefinanceiro.config.Access;
 import com.gabriel.assistentefinanceiro.dto.LancamentoRequest;
 import com.gabriel.assistentefinanceiro.enums.*;
-import com.gabriel.assistentefinanceiro.repository.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.*;
@@ -20,7 +19,6 @@ public class MuseService {
     private final JdbcTemplate db;
     private final BankAccounts accounts;
     private final LancamentoService launches;
-    private final LancamentoRepository repository;
     private final CategoriaService categories;
     private final ObjectMapper json;
 
@@ -100,9 +98,7 @@ public class MuseService {
         LocalDate date = request.date() == null ? LocalDate.now(ZoneId.of("America/Sao_Paulo")) : request.date();
         var created = launches.criar(new LancamentoRequest(request.description(), request.amount(), date,
                 request.type() == Type.INCOME ? TipoLancamento.ENTRADA : TipoLancamento.SAIDA,
-                FormaPagamento.OUTRO, owner, request.categoryId(), request.status() == Status.PENDING));
-        var entity = repository.getReferenceById(created.id());
-        entity.setContaId(account.id());
+                FormaPagamento.OUTRO, owner, request.categoryId(), request.status() == Status.PENDING, account.id()));
         Entry result = new Entry(created.id(), request.type(), created.valor(), created.descricao(),
                 account.id(), created.categoriaId(), date, request.status());
         db.update("insert into integration_receipts values (?,?,?,?)",

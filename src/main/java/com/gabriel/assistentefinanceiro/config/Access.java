@@ -66,15 +66,17 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
         String name = method.getMethod().getName();
         res.setHeader("Cache-Control", "no-store");
         if (controller == AuthController.class && Set.of("login", "registrar").contains(name)) return true;
-        if (controller == WhatsappWebhookController.class && name.startsWith("receberTwilio")) {
+        if (controller == WhatsappWebhookController.class && Set.of("receberTwilioNoWebhookPrincipal", "receberTwilio").contains(name)) {
             if (validTwilio(req)) return true;
             return deny(res, 401);
         }
         List<Long> owners;
         if (controller == MuseController.class) {
-            String scope = method.getMethodAnnotation(MuseController.Scope.class).value();
+            var permission = method.getMethodAnnotation(MuseController.Scope.class);
+            if (permission == null) return deny(res, 403);
+            String scope = permission.value();
             String key = req.getHeader("X-API-Key");
-            if (key == null || key.isBlank()) return deny(res, 401);
+            if (key == null || key.isBlank() || Collections.list(req.getHeaders("X-API-Key")).size() != 1) return deny(res, 401);
             owners = db.queryForList("""
                     update integration_keys set last_used_at=now()
                     where digest=? and revoked_at is null and ? = any(scopes)
@@ -85,7 +87,8 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
                     Boolean.class, digest(key)))) return deny(res, 403);
         } else {
             String header = req.getHeader("Authorization");
-            if (header == null || !header.startsWith("Bearer ")) return deny(res, 401);
+            if (header == null || !header.matches("Bearer [A-Za-z0-9_-]{43}")
+                    || Collections.list(req.getHeaders("Authorization")).size() != 1) return deny(res, 401);
             owners = db.queryForList("select usuario_id from web_sessions where digest=? and expires_at>now()",
                     Long.class, digest(header.substring(7)));
         }

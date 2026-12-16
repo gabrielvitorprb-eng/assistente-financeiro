@@ -1,3 +1,4 @@
+import { Accounts, MuseKeys } from './Settings.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -32,6 +33,8 @@ const navItems = [
   { id: 'categorias', label: 'Categorias', icon: 'tag' },
   { id: 'chat', label: 'WhatsApp', icon: 'chat' },
   { id: 'lancamentos', label: 'Lancamentos', icon: 'list' },
+  { id: 'contas', label: 'Contas', icon: 'bank' },
+  { id: 'muse', label: 'Muse', icon: 'key' },
   { id: 'simulador', label: 'Simulador', icon: 'calc' },
 ];
 
@@ -54,6 +57,7 @@ function App() {
   const [dashboardPeriod, setDashboardPeriod] = useState(currentDashboardPeriod);
   const [dashboard, setDashboard] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [launches, setLaunches] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -69,12 +73,16 @@ function App() {
     }
     setError('');
     try {
+      const session = window.sessionStorage.getItem('sessionToken');
       const userId = usuario.usuarioId;
-      const [dashboardData, categoryData, launchData] = await Promise.all([
+      const [dashboardData, categoryData, launchData, accountData] = await Promise.all([
         getJson(`/dashboard/mensal?usuarioId=${userId}&ano=${dashboardPeriod.year}&mes=${dashboardPeriod.month}`),
         getJson(`/categorias?usuarioId=${userId}`),
-        getJson(`/lancamentos?usuarioId=${userId}`).catch(() => []),
+        getJson(`/lancamentos?usuarioId=${userId}`),
+        getJson('/contas-bancarias'),
       ]);
+      if (window.sessionStorage.getItem('sessionToken') !== session) return;
+      setAccounts(accountData);
       setDashboard(dashboardData);
       setCategories(categoryData);
       setLaunches(Array.isArray(launchData) ? launchData : []);
@@ -99,6 +107,7 @@ function App() {
     setDashboard(null);
     setCategories([]);
     setLaunches([]);
+    setAccounts([]);
     setActiveView('dashboard');
   }
 
@@ -193,12 +202,18 @@ function App() {
         )}
         {!loading && activeView === 'lancamentos' && (
           <Launches
+            accounts={accounts}
             launches={launches}
             categories={categories}
             usuario={usuario}
             onChanged={refreshAfterChange}
           />
         )}
+        {!loading && activeView === 'contas' && <Accounts accounts={accounts} create={async nome => {
+          const account = await postJson('/contas-bancarias', { nome });
+          setAccounts(current => [...current, account]);
+        }} />}
+        {!loading && activeView === 'muse' && <MuseKeys api={{ getJson, postJson, deleteJson }} />}
         {!loading && activeView === 'simulador' && <Simulator usuario={usuario} />}
       </main>
     </div>
@@ -281,7 +296,7 @@ function AuthScreen({ onAuthenticated }) {
           </label>
           <label>
             Senha
-            <input required type="password" value={form.senha} onChange={(event) => updateField('senha', event.target.value)} />
+            <input required type="password" minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={form.senha} onChange={(event) => updateField('senha', event.target.value)} />
           </label>
           {mode === 'register' && (
             <label>
@@ -343,6 +358,8 @@ async function postJson(path, body) {
     body: JSON.stringify(body),
   });
   if (!response.ok) {
+    if (response.status === 401) throw new Error("Email ou senha inválidos.");
+    if (response.status === 403) throw new Error("Confira a senha e as permissões da sua sessão.");
     throw new Error(await errorMessage(response, 'O backend recusou a requisicao. Verifique os dados enviados.'));
   }
   return response.json();
@@ -799,13 +816,14 @@ function Chat({ usuario, onMessageProcessed }) {
   );
 }
 
-function Launches({ launches, categories, usuario, onChanged }) {
+function Launches({ accounts, launches, categories, usuario, onChanged }) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [form, setForm] = useState(emptyLaunchForm(categories));
 
+  const standard = accounts.find(a => a.isDefault);
   const sortedLaunches = useMemo(
     () => [...launches].sort((a, b) => `${b.data}-${b.id}`.localeCompare(`${a.data}-${a.id}`)),
     [launches]
@@ -822,6 +840,7 @@ function Launches({ launches, categories, usuario, onChanged }) {
     setEditing(launch);
     setForm({
       descricao: launch.descricao ?? '',
+      contaId: launch.contaId ?? standard?.id,
       pendente: launch.pendente,
       valor: String(launch.valor ?? ''),
       data: launch.data ?? today(),
@@ -845,6 +864,7 @@ function Launches({ launches, categories, usuario, onChanged }) {
 
     try {
       const payload = launchPayload(form, usuario.usuarioId);
+      payload.contaId = Number(form.contaId ?? standard?.id);
       if (editing) {
         await putJson(`/lancamentos/${editing.id}`, payload);
         await onChanged('Lancamento atualizado com sucesso.');
@@ -925,6 +945,12 @@ function Launches({ launches, categories, usuario, onChanged }) {
               </select>
             </label>
             <label>
+              Conta bancária
+              <select required value={form.contaId ?? standard?.id ?? ''} onChange={e => updateField('contaId', e.target.value)}>
+                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </label>
+            <label>
               Situação
               <select value={form.pendente ? 'PENDING' : 'PAID'} onChange={(event) => updateField('pendente', event.target.value === 'PENDING')}>
                 <option value="PAID">Pago ou recebido</option>
@@ -978,6 +1004,7 @@ function Launches({ launches, categories, usuario, onChanged }) {
                   <th>Descricao</th>
                   <th>Categoria</th>
                   <th>Tipo</th>
+                  <th>Conta</th>
                   <th>Pagamento</th>
                   <th>Data</th>
                   <th>Valor</th>
@@ -994,6 +1021,7 @@ function Launches({ launches, categories, usuario, onChanged }) {
                         {item.tipo}
                       </span>
                     </td>
+                    <td>{accounts.find(a => a.id === item.contaId)?.name ?? standard?.name}</td>
                     <td>{item.formaPagamento}</td>
                     <td>{formatDate(item.data)}</td>
                     <td>{money.format(Number(item.valor))}</td>
@@ -1187,6 +1215,8 @@ function EmptyState({ text }) {
 
 function Icon({ name }) {
   const icons = {
+    bank: 'M2 9l10-6 10 6H2z M5 12v6 M12 12v6 M19 12v6 M2 21h20',
+    key: 'M15 9a5 5 0 1 0-3 4L4 21H2v-4l8-8',
     grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
     tag: 'M20 10l-10 10-7-7V3h10l7 7z M7 7h.01',
     user: 'M20 21a8 8 0 0 0-16 0 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -1221,6 +1251,8 @@ function titleFor(view) {
     categorias: 'Categorias',
     chat: 'Chat WhatsApp simulado',
     lancamentos: 'Lancamentos',
+    contas: 'Contas bancárias',
+    muse: 'Integração com o Muse',
     simulador: 'Simulador de compra',
   }[view];
 }

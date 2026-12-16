@@ -41,8 +41,16 @@ public class WhatsappService {
 
     @Transactional
     public WhatsAppMensagemResponse processar(WhatsAppMensagemRequest request) {
+        return processar(request, null);
+    }
+
+    @Transactional
+    public WhatsAppMensagemResponse processar(WhatsAppMensagemRequest request, Long owner) {
         String telefoneNormalizado = usuarioService.normalizarTelefone(request.telefone());
         Optional<Usuario> usuarioEncontrado = buscarUsuarioWhatsapp(telefoneNormalizado);
+        if (owner != null && usuarioEncontrado.filter(u -> owner.equals(u.getId())).isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        }
         IntencaoMensagem intencao = identificarIntencao(request.mensagem());
         ProcessamentoResult resultado;
 
@@ -104,7 +112,7 @@ public class WhatsappService {
                 tipo,
                 detectarFormaPagamento(texto),
                 usuario.getId(),
-                categoria.getId(), false
+                categoria.getId(), false, null
         ));
         String nomeTipo = tipo == TipoLancamento.SAIDA ? "gasto" : "entrada";
         return "Ok, registrei o " + nomeTipo + " de " + formatarMoeda(valorExtraido.valor())

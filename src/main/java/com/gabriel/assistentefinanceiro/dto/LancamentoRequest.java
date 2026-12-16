@@ -16,6 +16,7 @@ public record LancamentoRequest(
         @NotNull FormaPagamento formaPagamento,
         @NotNull Long usuarioId,
         @NotNull Long categoriaId,
-        Boolean pendente
+        Boolean pendente,
+        Long contaId
 ) {
 }

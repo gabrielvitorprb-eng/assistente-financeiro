@@ -20,7 +20,9 @@ create table if not exists contas_bancarias (
 );
 create unique index if not exists conta_padrao on contas_bancarias(usuario_id) where padrao;
 insert into contas_bancarias(usuario_id,nome,padrao)
-select id,'Principal',true from usuarios on conflict do nothing;
+select u.id,'Principal',true from usuarios u
+where not exists (select from contas_bancarias c where c.usuario_id=u.id and c.padrao)
+on conflict do nothing;
 
 alter table lancamentos add column if not exists conta_id bigint;
 alter table lancamentos add column if not exists pendente boolean default false;
@@ -32,3 +34,9 @@ create table if not exists integration_receipts (
     response_json text not null,
     primary key (usuario_id, idem_key)
 );
+
+alter table integration_keys add column if not exists public_id uuid not null default gen_random_uuid();
+alter table integration_keys add column if not exists created_at timestamptz not null default now();
+create unique index if not exists integration_key_public_id on integration_keys(public_id);
+create index if not exists integration_keys_owner on integration_keys(usuario_id);
+create index if not exists web_sessions_expiry on web_sessions(expires_at);

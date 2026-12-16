@@ -129,4 +129,95 @@ class MuseTests {
                 .contentType("application/json").content(body)).andExpect(status().is(statusCode))
                 .andReturn().getResponse().getContentAsString();
     }
+
+    @Test
+    void keyLifecycle() throws Exception {
+        String url = "/muse/keys";
+        String body = """
+                {"password":"test-only","scopes":["balance:read"]}
+                """;
+        mvc.perform(get(url).header("X-API-Key",key)).andExpect(status().isUnauthorized());
+        mvc.perform(post(url).header("Authorization",bearer).contentType("application/json")
+                .content(body.replace("test-only","wrong"))).andExpect(status().isForbidden());
+        mvc.perform(post(url).header("Authorization",bearer).contentType("application/json")
+                .content(body.replace("balance:read","admin"))).andExpect(status().isBadRequest());
+        var response = mvc.perform(post(url).header("Authorization",bearer)
+                .contentType("application/json").content(body)).andExpect(status().isCreated())
+                .andExpect(header().string("Cache-Control","no-store")).andReturn().getResponse();
+        var data = json.readTree(response.getContentAsString());
+        String secret = data.get("key").asString();
+        String id = data.get("id").asString();
+        assertEquals(43,secret.length());
+        assertEquals(Access.digest(secret),db.queryForObject(
+                "select digest from integration_keys where public_id=?",String.class,UUID.fromString(id)));
+        var list = mvc.perform(get(url).header("Authorization",bearer)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(list.contains(secret));
+        assertFalse(list.contains(Access.digest(secret)));
+        String original = bearer;
+        key = UUID.randomUUID().toString();
+        setup();
+        mvc.perform(delete(url+"/"+id).header("Authorization",bearer)).andExpect(status().isNotFound());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",secret)).andExpect(status().isOk());
+        mvc.perform(get(BASE+"/categories").header("X-API-Key",secret)).andExpect(status().isForbidden());
+        mvc.perform(delete(url+"/"+id).header("Authorization",original)).andExpect(status().isNoContent());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",secret)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void invalidCredentialsAndAccount() throws Exception {
+        mvc.perform(post("/auth/login").contentType("application/json")
+                .content("{\"email\":\"invalid@example.org\",\"senha\":\"wrong\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key","wrong")).andExpect(status().isUnauthorized());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key,key)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/webhook/twilio/whatsapp").contentType("application/x-www-form-urlencoded")
+                .param("From","whatsapp:+5511000000000").param("Body","saldo")).andExpect(status().isUnauthorized());
+        var foreign = db.queryForObject("select id from contas_bancarias where usuario_id=?",Long.class,owner);
+        key = UUID.randomUUID().toString();
+        setup();
+        var category = db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        String launch = """
+                {"descricao":"Teste","valor":1,"data":"2026-01-01","tipo":"ENTRADA","formaPagamento":"PIX",
+                "usuarioId":%d,"categoriaId":%d,"contaId":%d}
+                """.formatted(owner,category,foreign);
+        mvc.perform(post("/lancamentos").header("Authorization",bearer).contentType("application/json")
+                .content(launch)).andExpect(status().isBadRequest());
+        db.update("update web_sessions set expires_at=now() where usuario_id=?",owner);
+        mvc.perform(get("/contas-bancarias").header("Authorization",bearer)).andExpect(status().isUnauthorized());
+    }
+
+    @Autowired com.gabriel.assistentefinanceiro.config.MuseMigration migration;
+    @Autowired org.springframework.transaction.support.TransactionTemplate tx;
+
+    @Test
+    void migrateTwiceWithoutChangingHistoricalEntries() {
+        tx.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            db.execute("create schema migration_test");
+            db.execute("set local search_path=migration_test");
+            db.execute("create table usuarios(id bigint primary key)");
+            db.execute("insert into usuarios values (1),(2)");
+            db.execute("create table lancamentos(usuario_id bigint,valor numeric(19,2))");
+            db.execute("insert into lancamentos values(1,59.87)");
+            migration.apply();
+            migration.apply();
+            assertEquals(2,db.queryForObject("select count(*) from contas_bancarias where padrao",Integer.class));
+            assertEquals("59.87",db.queryForObject("select valor::text from lancamentos where conta_id is null",String.class));
+            assertTrue(db.queryForObject("select convalidated from pg_constraint where conname='fk_conta_usuario' and conrelid='lancamentos'::regclass",Boolean.class));
+        });
+    }
+
+    @Test
+    void migrationRollsBackOnInvalidOwnership() {
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> tx.executeWithoutResult(status -> {
+            db.execute("create schema migration_failure");
+            db.execute("set local search_path=migration_failure");
+            db.execute("create table usuarios(id bigint primary key)");
+            db.execute("insert into usuarios values(1)");
+            db.execute("create table lancamentos(usuario_id bigint,conta_id bigint)");
+            db.execute("insert into lancamentos values(1,999)");
+            migration.apply();
+        }));
+        assertTrue(db.queryForObject("select to_regnamespace('migration_failure') is null",Boolean.class));
+    }
 }

@@ -12,7 +12,7 @@ import org.springframework.web.filter.CorsFilter;
 public class CorsConfig {
 
     private static final String LOCAL_FRONTEND_URL = "http://localhost:5173";
-    private static final String VERCEL_FRONTEND_URL = "https://assistente-financeiro-azure.vercel.app";
+
 
     @Value("${app.frontend-url:}")
     private String frontendUrl;
@@ -22,7 +22,7 @@ public class CorsConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(originsPermitidas());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-API-Key", "Idempotency-Key"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -30,7 +30,7 @@ public class CorsConfig {
     }
 
     private List<String> originsPermitidas() {
-        return List.of(LOCAL_FRONTEND_URL, VERCEL_FRONTEND_URL, normalizarOrigem(frontendUrl)).stream()
+        return List.of(frontendUrl.isBlank() ? LOCAL_FRONTEND_URL : normalizarOrigem(frontendUrl)).stream()
                 .filter(origin -> !origin.isBlank())
                 .distinct()
                 .toList();

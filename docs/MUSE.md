@@ -34,37 +34,14 @@ Resposta 201, inclusive na repetição idêntica.
 - O saldo acumulado soma as entradas e subtrai as saídas `PAID`. Lançamentos `PENDING` aparecem no histórico e podem ser liquidados pelo aplicativo. O dashboard mensal também considera renda mensal e contas fixas planejadas, que ficam fora do saldo bancário.
 - Erros de entrada retornam 400, credencial inválida ou revogada 401, escopo insuficiente 403, conta ou categoria indisponível 404, UUID reutilizado com outro conteúdo 409. Exemplo de erro 404 em JSON `{"code":"CATEGORY_NOT_FOUND","message":"Categoria nao encontrada."}`.
 
-## Ativação pelo administrador
+## Ativação pelo aplicativo
 
-Faça backup e valide a atualização em homologação. O backend usa PostgreSQL, Hibernate com ddl-auto=update e o script idempotente muse.sql após a inicialização do JPA. O usuário de banco precisa de permissão de DDL. Cada usuário tem uma conta Principal. Lançamentos sem conta ou status continuam vinculados logicamente à Principal como pagos. A migração não redistribui nem apaga lançamentos históricos.
+Consulte o [guia de publicação](PUBLICACAO.md) antes de atualizar o ambiente. O [contrato OpenAPI em JSON](../src/main/resources/static/openapi.json) é servido pelo backend em `/openapi.json`. Ao importar o arquivo local, informe a origem HTTPS do Render para resolver a URL relativa.
 
-Gere 32 bytes aleatórios em um gerenciador de segredos e codifique em hexadecimal (64 caracteres). Calcule localmente o SHA-256 do texto exato da chave, sem quebra de linha. Por exemplo, em Python, use entrada oculta e imprima somente o hash.
-
-```sh
-python3 -c 'import getpass,hashlib; print(hashlib.sha256(getpass.getpass("Chave: ").encode()).hexdigest())'
-```
-
-No psql, defina as variáveis owner e digest com o ID confirmado e o hash hexadecimal. Comece só com consulta de saldo. Envie a chave original apenas pelo cadastro seguro do Muse. Evite registrá-la no histórico, em logs ou no repositório.
-
-```sql
-insert into integration_keys(digest,usuario_id,scopes)
-values (:'digest', :owner, array['balance:read']);
-```
-
-Após validar a consulta e autorizar a criação, habilite os escopos necessários.
-
-```sql
-update integration_keys set scopes=array['balance:read','accounts:read','categories:read',
-    'transactions:read','transactions:create']
-where usuario_id=:owner and digest=:'digest' and revoked_at is null;
-select scopes,last_used_at,revoked_at from integration_keys where usuario_id=:owner;
-```
-
-Para revogar uma chave, execute separadamente o comando abaixo.
-
-```sql
-update integration_keys set revoked_at=now() where usuario_id=:owner and digest=:'digest';
-```
+1. Entre no aplicativo, abra **Contas** e cadastre as contas adicionais. A conta Principal recebe os lançamentos antigos sem conta.
+2. Em **Muse**, comece com **Consultar saldo**, confirme a senha e selecione **Gerar chave**. A chave só aparece na resposta de criação. Copie-a para o formulário seguro do Muse, feche o painel e limpe a área de transferência. Nunca envie o segredo por mensagens.
+3. Para ampliar permissões, emita uma nova chave com as permissões necessárias, substitua a anterior no conector, valide e revogue a antiga. A tela lista identificador, permissões, último uso e situação. Em caso de exposição, revogue imediatamente.
+4. GET e POST `/muse/keys` e DELETE `/muse/keys/{id}` exigem sessão Bearer do dono. O POST recebe `password` e uma lista `scopes`. O banco retém o hash SHA-256 do segredo aleatório de 32 bytes e um UUID público independente. Nenhuma chave do conector administra outras chaves.
 
 ## Aplicativo e Twilio
 

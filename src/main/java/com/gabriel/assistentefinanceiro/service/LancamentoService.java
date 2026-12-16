@@ -19,6 +19,7 @@ public class LancamentoService {
     private final LancamentoRepository lancamentoRepository;
     private final UsuarioService usuarioService;
     private final CategoriaService categoriaService;
+    private final BankAccounts accounts;
 
     @Transactional
     public LancamentoResponse criar(LancamentoRequest request) {
@@ -53,6 +54,12 @@ public class LancamentoService {
         if (!categoria.getUsuario().getId().equals(usuario.getId())) {
             throw new IllegalArgumentException("Categoria nao pertence ao usuario informado");
         }
+        if (request.contaId() != null) {
+            if (accounts.list(request.usuarioId()).stream().noneMatch(a -> a.id() == request.contaId())) {
+                throw new IllegalArgumentException("Conta indisponível");
+            }
+            lancamento.setContaId(request.contaId());
+        }
         if (request.pendente() != null) lancamento.setPendente(request.pendente());
         lancamento.setDescricao(request.descricao());
         lancamento.setValor(request.valor());
@@ -80,7 +87,8 @@ public class LancamentoService {
                 lancamento.getUsuario().getId(),
                 lancamento.getCategoria().getId(),
                 lancamento.getCategoria().getNome(),
-                Boolean.TRUE.equals(lancamento.getPendente())
+                Boolean.TRUE.equals(lancamento.getPendente()),
+                lancamento.getContaId()
         );
     }
 }
