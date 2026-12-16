@@ -94,6 +94,7 @@ function App() {
   }
 
   function logout() {
+    apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
     setUsuario(null);
     setDashboard(null);
     setCategories([]);
@@ -206,16 +207,17 @@ function App() {
 
 function useStoredUser() {
   const [usuario, setUsuarioState] = useState(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.sessionStorage.getItem(STORAGE_KEY);
     return stored ? JSON.parse(stored) : null;
   });
 
   function setUsuario(nextUser) {
     setUsuarioState(nextUser);
     if (nextUser) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
     } else {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem('sessionToken');
     }
   }
 
@@ -247,7 +249,8 @@ function AuthScreen({ onAuthenticated }) {
         ? { email: form.email, senha: form.senha }
         : form;
       const data = await postJson(mode === 'login' ? '/auth/login' : '/auth/register', payload);
-      onAuthenticated(data);
+      window.sessionStorage.setItem('sessionToken', data.token);
+      onAuthenticated(data.user);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -312,8 +315,21 @@ function AuthScreen({ onAuthenticated }) {
   );
 }
 
+async function apiFetch(path, options = {}) {
+  const token = window.sessionStorage.getItem('sessionToken');
+  const headers = new Headers(options.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  if (response.status === 401 && token && token === window.sessionStorage.getItem('sessionToken')) {
+    window.sessionStorage.removeItem('sessionToken');
+    window.sessionStorage.removeItem(STORAGE_KEY);
+    window.location.reload();
+  }
+  return response;
+}
+
 async function getJson(path) {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await apiFetch(path);
   if (!response.ok) {
     throw new Error(await errorMessage(response, 'Nao foi possivel conectar ao backend. Confira a configuracao da API.'));
   }
@@ -321,7 +337,7 @@ async function getJson(path) {
 }
 
 async function postJson(path, body) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -333,7 +349,7 @@ async function postJson(path, body) {
 }
 
 async function putJson(path, body) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(path, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -345,7 +361,7 @@ async function putJson(path, body) {
 }
 
 async function deleteJson(path, resource = 'registro') {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(path, {
     method: 'DELETE',
   });
   if (!response.ok) {
@@ -806,6 +822,7 @@ function Launches({ launches, categories, usuario, onChanged }) {
     setEditing(launch);
     setForm({
       descricao: launch.descricao ?? '',
+      pendente: launch.pendente,
       valor: String(launch.valor ?? ''),
       data: launch.data ?? today(),
       tipo: launch.tipo ?? 'SAIDA',
@@ -908,6 +925,13 @@ function Launches({ launches, categories, usuario, onChanged }) {
               </select>
             </label>
             <label>
+              Situação
+              <select value={form.pendente ? 'PENDING' : 'PAID'} onChange={(event) => updateField('pendente', event.target.value === 'PENDING')}>
+                <option value="PAID">Pago ou recebido</option>
+                <option value="PENDING">Pendente</option>
+              </select>
+            </label>
+            <label>
               Forma de pagamento
               <select value={form.formaPagamento} onChange={(event) => updateField('formaPagamento', event.target.value)}>
                 {PAYMENT_OPTIONS.map((option) => (
@@ -963,7 +987,7 @@ function Launches({ launches, categories, usuario, onChanged }) {
               <tbody>
                 {sortedLaunches.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.descricao}</td>
+                    <td>{item.descricao}{item.pendente ? " (pendente)" : ""}</td>
                     <td>{item.categoriaNome}</td>
                     <td>
                       <span className={`type-pill ${item.tipo === 'ENTRADA' ? 'income' : 'expense'}`}>
@@ -1014,6 +1038,7 @@ function launchPayload(form, usuarioId) {
   return {
     descricao,
     valor: Number(form.valor),
+    pendente: Boolean(form.pendente),
     data: form.data,
     tipo: form.tipo,
     formaPagamento: form.formaPagamento,

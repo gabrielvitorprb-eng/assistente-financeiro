@@ -5,6 +5,8 @@ import com.gabriel.assistentefinanceiro.dto.WhatsAppMensagemResponse;
 import com.gabriel.assistentefinanceiro.service.WhatsappService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.gabriel.assistentefinanceiro.config.Access;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,13 +18,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class WhatsappWebhookController {
 
+    private final com.gabriel.assistentefinanceiro.service.UsuarioService usuarioService;
     private final WhatsappService whatsappService;
 
     @PostMapping(
             value = "/webhook/whatsapp",
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
-    public WhatsAppMensagemResponse receber(@Valid @RequestBody WhatsAppMensagemRequest request) {
+    public WhatsAppMensagemResponse receber(@RequestAttribute Long owner, @Valid @RequestBody WhatsAppMensagemRequest request) {
+        Access.require(owner, usuarioService.buscarPorTelefoneWhatsapp(request.telefone()).getId());
         return whatsappService.processar(request);
     }
 

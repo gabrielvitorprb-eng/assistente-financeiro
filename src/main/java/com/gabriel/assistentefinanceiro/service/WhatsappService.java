@@ -104,7 +104,7 @@ public class WhatsappService {
                 tipo,
                 detectarFormaPagamento(texto),
                 usuario.getId(),
-                categoria.getId()
+                categoria.getId(), false
         ));
         String nomeTipo = tipo == TipoLancamento.SAIDA ? "gasto" : "entrada";
         return "Ok, registrei o " + nomeTipo + " de " + formatarMoeda(valorExtraido.valor())

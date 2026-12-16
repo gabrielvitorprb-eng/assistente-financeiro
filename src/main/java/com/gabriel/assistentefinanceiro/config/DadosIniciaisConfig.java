@@ -20,6 +20,17 @@ public class DadosIniciaisConfig {
     ) {
         return args -> {
             atualizarSchemaUsuarios(jdbcTemplate);
+            new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                    new org.springframework.core.io.ClassPathResource("muse.sql")).execute(jdbcTemplate.getDataSource());
+            if (!Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+                    select exists(select from pg_constraint where conrelid='lancamentos'::regclass
+                    and conname='fk_conta_usuario')
+                    """, Boolean.class))) {
+                jdbcTemplate.execute("""
+                        alter table lancamentos add constraint fk_conta_usuario
+                        foreign key (usuario_id, conta_id) references contas_bancarias(usuario_id,id) not valid
+                        """);
+            }
             criptografarSenhasLegadas(usuarioRepository, passwordEncoder);
             usuarioRepository.findAll().forEach(usuarioService::criarCategoriasPadrao);
         };
@@ -37,7 +48,7 @@ public class DadosIniciaisConfig {
                 """);
         jdbcTemplate.execute("""
                 update usuarios
-                set senha = '123456'
+                set senha = gen_random_uuid()::text
                 where senha is null or senha = ''
                 """);
         jdbcTemplate.execute("""
@@ -90,7 +101,7 @@ public class DadosIniciaisConfig {
                 .filter(usuario -> usuario.getSenha() == null || !usuario.getSenha().startsWith("$2"))
                 .forEach(usuario -> {
                     String senhaAtual = usuario.getSenha();
-                    String senhaParaCriptografar = (senhaAtual == null || senhaAtual.isBlank()) ? "123456" : senhaAtual;
+                    String senhaParaCriptografar = (senhaAtual == null || senhaAtual.isBlank()) ? java.util.UUID.randomUUID().toString() : senhaAtual;
                     usuario.setSenha(passwordEncoder.encode(senhaParaCriptografar));
                     usuarioRepository.save(usuario);
                 });

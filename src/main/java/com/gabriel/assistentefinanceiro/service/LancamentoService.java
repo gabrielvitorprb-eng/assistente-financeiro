@@ -53,6 +53,7 @@ public class LancamentoService {
         if (!categoria.getUsuario().getId().equals(usuario.getId())) {
             throw new IllegalArgumentException("Categoria nao pertence ao usuario informado");
         }
+        if (request.pendente() != null) lancamento.setPendente(request.pendente());
         lancamento.setDescricao(request.descricao());
         lancamento.setValor(request.valor());
         lancamento.setData(request.data());
@@ -78,7 +79,8 @@ public class LancamentoService {
                 lancamento.getFormaPagamento(),
                 lancamento.getUsuario().getId(),
                 lancamento.getCategoria().getId(),
-                lancamento.getCategoria().getNome()
+                lancamento.getCategoria().getNome(),
+                Boolean.TRUE.equals(lancamento.getPendente())
         );
     }
 }

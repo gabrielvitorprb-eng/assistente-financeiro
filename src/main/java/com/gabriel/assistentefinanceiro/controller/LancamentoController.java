@@ -6,6 +6,8 @@ import com.gabriel.assistentefinanceiro.service.LancamentoService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import com.gabriel.assistentefinanceiro.config.Access;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,28 +29,34 @@ public class LancamentoController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public LancamentoResponse criar(@Valid @RequestBody LancamentoRequest request) {
+    public LancamentoResponse criar(@RequestAttribute Long owner, @Valid @RequestBody LancamentoRequest request) {
+        Access.require(owner, request.usuarioId());
         return lancamentoService.criar(request);
     }
 
     @GetMapping
-    public List<LancamentoResponse> listar(@RequestParam Long usuarioId) {
+    public List<LancamentoResponse> listar(@RequestAttribute Long owner, @RequestParam Long usuarioId) {
+        Access.require(owner, usuarioId);
         return lancamentoService.listar(usuarioId);
     }
 
     @GetMapping("/{id}")
-    public LancamentoResponse buscar(@PathVariable Long id) {
+    public LancamentoResponse buscar(@RequestAttribute Long owner, @PathVariable Long id) {
+        Access.require(owner, lancamentoService.buscar(id).usuarioId());
         return lancamentoService.buscar(id);
     }
 
     @PutMapping("/{id}")
-    public LancamentoResponse atualizar(@PathVariable Long id, @Valid @RequestBody LancamentoRequest request) {
+    public LancamentoResponse atualizar(@RequestAttribute Long owner, @PathVariable Long id, @Valid @RequestBody LancamentoRequest request) {
+        Access.require(owner, lancamentoService.buscar(id).usuarioId());
+        Access.require(owner, request.usuarioId());
         return lancamentoService.atualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void excluir(@PathVariable Long id) {
+    public void excluir(@RequestAttribute Long owner, @PathVariable Long id) {
+        Access.require(owner, lancamentoService.buscar(id).usuarioId());
         lancamentoService.excluir(id);
     }
 }

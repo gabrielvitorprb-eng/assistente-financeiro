@@ -1,5 +1,7 @@
 ﻿# Assistente Financeiro
 
+Veja o [contrato do Muse, autenticação e ativação](docs/MUSE.md) antes de atualizar a aplicação.
+
 Sistema web para controle de gastos pessoais com API em Java Spring Boot, banco PostgreSQL e frontend em React + Vite. O projeto tambem possui um fluxo de registro de lancamentos por mensagens simuladas de WhatsApp e webhook compativel com Twilio.
 
 ## Objetivo
@@ -137,7 +139,7 @@ Na Vercel, `VITE_API_URL` deve apontar para a URL publica do backend no Render.
 | Metodo | Endpoint | Descricao |
 | --- | --- | --- |
 | POST | `/auth/register` | Cadastra novo usuario |
-| POST | `/auth/login` | Login simples |
+| POST | `/auth/login` | Iniciar sessão |
 | GET | `/usuarios/{id}` | Consulta perfil do usuario |
 | PUT | `/usuarios/{id}` | Atualiza perfil do usuario |
 
@@ -190,7 +192,7 @@ Na Vercel, `VITE_API_URL` deve apontar para a URL publica do backend no Render.
 6. Registrar um lancamento manual.
 7. Abrir o dashboard e verificar entradas, saidas e saldo.
 8. Abrir o WhatsApp simulado e enviar: `gastei 30 reais com lanche`.
-9. Testar webhook Twilio:
+9. Verificar que o webhook Twilio sem assinatura retorna 401:
 
 ```powershell
 curl.exe -X POST "http://localhost:8080/webhook/twilio/whatsapp" -H "Content-Type: application/x-www-form-urlencoded" --data-urlencode "From=whatsapp:+553497895652" --data-urlencode "Body=gastei 30 reais com lanche"
@@ -278,7 +280,7 @@ Nao foram criadas migrations complexas neste momento. Como melhoria futura, reco
 
 ## Observacoes Sobre o MVP
 
-- O login ainda e simples e nao usa JWT.
+- O login emite uma sessão Bearer revogável com duração de 12 horas.
 - As senhas sao armazenadas com BCrypt.
 - A integracao com Twilio real ainda nao esta configurada.
 - O processamento de WhatsApp aceita apenas texto.
@@ -287,7 +289,6 @@ Nao foram criadas migrations complexas neste momento. Como melhoria futura, reco
 
 ## Melhorias Futuras
 
-- Implementar autenticacao com JWT.
 - Criar testes automatizados mais completos para services e controllers.
 - Criar migrations com Flyway ou Liquibase.
 - Configurar Twilio real em ambiente de homologacao.

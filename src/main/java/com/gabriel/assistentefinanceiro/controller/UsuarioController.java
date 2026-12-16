@@ -5,6 +5,8 @@ import com.gabriel.assistentefinanceiro.dto.UsuarioResponse;
 import com.gabriel.assistentefinanceiro.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.gabriel.assistentefinanceiro.config.Access;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,15 +22,17 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping("/{id}")
-    public UsuarioResponse buscarPerfil(@PathVariable Long id) {
+    public UsuarioResponse buscarPerfil(@RequestAttribute Long owner, @PathVariable Long id) {
+        Access.require(owner, id);
         return usuarioService.buscarPerfil(id);
     }
 
     @PutMapping("/{id}")
-    public UsuarioResponse atualizarPerfil(
+    public UsuarioResponse atualizarPerfil(@RequestAttribute Long owner,
             @PathVariable Long id,
             @Valid @RequestBody UsuarioPerfilRequest request
     ) {
+        Access.require(owner, id);
         return usuarioService.atualizarPerfil(id, request);
     }
 }

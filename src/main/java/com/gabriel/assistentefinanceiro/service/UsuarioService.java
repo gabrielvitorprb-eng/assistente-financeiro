@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final BankAccounts accounts;
     private final CategoriaRepository categoriaRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -43,6 +44,7 @@ public class UsuarioService {
                 passwordEncoder.encode(request.senha()),
                 telefoneWhatsapp
         ));
+        accounts.createDefault(usuario.getId());
         criarCategoriasPadrao(usuario);
         return toResponse(usuario);
     }
