@@ -27,7 +27,15 @@ import Editor from "./components/Editor";
 import "@fontsource-variable/manrope/index.css";
 import "./styles.css";
 
+import { usePwa } from "./hooks/usePwa";
 function App() {
+  const { online, update } = usePwa();
+  const banner = update && (
+    <button className="toast" onClick={update}>
+      Nova versão disponível · Atualizar
+    </button>
+  );
+
   const [user, setUser] = useStoredUser();
   const [page, setPage] = useState("home"),
     [month, setMonth] = useState(today().slice(0, 7));
@@ -115,9 +123,19 @@ function App() {
       ))}
     </div>
   );
+  if (!online)
+    return (
+      <div className="panel">
+        <h1>Sem conexão</h1>
+        <p>Reconecte-se para acessar suas finanças.</p>
+        <button onClick={() => location.reload()}>Tentar novamente</button>
+        {user && <button onClick={logout}>Sair neste dispositivo</button>}
+      </div>
+    );
   if (!user)
     return (
       <>
+        {banner}
         <AuthScreen onAuthenticated={setUser} />
         <div className="login-theme">{appearance}</div>
       </>
@@ -156,6 +174,17 @@ function App() {
           </button>
         ))}
       </div>
+      <details className="panel">
+        <summary>Instalar o Finora</summary>
+        <p>
+          Android · No Chrome, abra o menu e escolha Instalar aplicativo ou
+          Adicionar à tela inicial.
+        </p>
+        <p>
+          iPhone · No Safari, toque em Compartilhar, Adicionar à Tela de Início
+          e Adicionar.
+        </p>
+      </details>
       <Profile
         usuario={user}
         onProfileLoaded={setUser}
@@ -181,6 +210,7 @@ function App() {
   return (
     <Finora.Provider value={{ ...ctx, period }}>
       <div className={"app " + (narrow ? "narrow" : "")}>
+        {banner}
         <Navigation narrow={narrow} toggle={() => collapse(!narrow)} />
         <main className="workspace">
           <header>
