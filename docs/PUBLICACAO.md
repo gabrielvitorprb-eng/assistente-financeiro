@@ -1,5 +1,7 @@
 # Publicação do Assistente Financeiro
 
+Para o ambiente existente, seguir a [sequência da V4](VALIDACAO_V4.md). Reutilizar os serviços já contratados nos planos gratuitos. Os passos de criação abaixo são para ambientes novos.
+
 Use o mesmo commit revisado no frontend e no backend. O login mudou e versões antigas do frontend não enviam o token. Execute a sequência em homologação primeiro. Não coloque dados ou chaves reais em ambientes de prévia.
 
 ## 1. Neon
@@ -51,16 +53,19 @@ A aplicação existente na nuvem contém registros que devem ser preservados. N�
 | SPRING_PROFILES_ACTIVE | `production` somente no ambiente definitivo aprovado. Para ensaiar a configuração use a mesma variável apontando para banco sintético. |
 | SPRING_JPA_HIBERNATE_DDL_AUTO | `none` com schema inicializado. Não usar atualização automática em base com histórico real. |
 | FINORA_REGISTRATION | `false` no perfil production. Isso fecha novos cadastros. Só abrir após validação dos controles de abuso e e-mail. |
-| FINORA_REQUIRE_VERIFIED | `true` no perfil production. Testar usuários antigos antes para evitar bloqueio de acesso. |
+| FINORA_REQUIRE_VERIFIED | `false` no perfil production. Manter opcional até validar a entrega real e o acesso aos perfis antigos. |
 | FINORA_TRUSTED_PROXIES | IPs exatos dos proxies diretamente controlados e comprovados, separados por vírgula, sem espaços. Deixar vazio até verificar a cadeia e a política de substituição de cabeçalhos do provedor. |
 | FRONTEND_URL | Endereço HTTPS exato do cliente permitido pelo CORS. |
 | VITE_API_URL | Origem HTTPS do Render. Atualizar também connect-src de frontend/vercel.json com a origem do ambiente correspondente, removendo a origem de laboratório ao publicar. |
-| VITE_PRIVACY_CONTACT | Canal público que o controlador autorizou. Não inserir segredos em nenhuma variável VITE. |
+| VITE_REGISTRATION e VITE_MAIL_ENABLED | `false` na Vercel de produção. Essas opções controlam a interface. A API aplica as restrições independentemente. |
+| VITE_PRIVACY_CONTACT | Manter ausente até autorização. Não inserir segredos em nenhuma variável VITE. |
 | FINORA_FROM e BREVO_API_KEY | Remetente verificado e chave de API transacional com acesso mínimo no ambiente privado do backend. Nunca adicionar ao Git ou a pedidos de suporte. |
 
 O tráfego do navegador vai diretamente ao Render. Vercel serve arquivos estáticos. Cabeçalhos encaminhados só são considerados se o IP da conexão estiver autorizado. O backend percorre a cadeia da direita para a esquerda. O limite local por IP atua antes da cota compartilhada em PostgreSQL. Por minuto, o limite compartilhado é de 500 chamadas comuns por IP, 320 por usuário e 240 por credencial. Para rotas sensíveis são 30, 12 e 10 por método, respectivamente. Login também tem limite de 10 por endereço e envio de código de 3 por endereço. Os contadores na base usam hashes e limpeza oportunista. A janela fixa pode permitir picos na mudança do minuto. Sem validar o proxy, pessoas diferentes podem compartilhar uma cota. Validar em ambiente isolado com o provedor antes de permitir acesso público.
 
 ### E-mail real
+
+Etapa adiada. Não usar endereço de teste, remetente ou chave sem nova autorização do titular.
 
 O transporte preferencial para Render Free é HTTPS na API transacional do Brevo. SMTP exige STARTTLS, verificação de identidade e liberação das portas de saída pelo provedor. A disponibilidade de uma cota gratuita e do remetente precisa ser confirmada pelo dono da conta externa. O backend permite SMTP já autorizado por SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD, SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH e FINORA_FROM. Sem transporte, a API devolve 503. Não existe caixa de saída fictícia.
 

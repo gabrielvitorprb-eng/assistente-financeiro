@@ -12,7 +12,7 @@ npm run build
 
 Sem MUSE_TEST_POSTGRES a classe de integração é ignorada. Confira o número de testes ignorados. Para teste de ponta a ponta use uma origem local HTTPS ou localhost com VITE_API_URL apontando para o backend de laboratório e FRONTEND_URL com a origem exata do frontend. Nunca inclua credenciais no código.
 
-A suíte cobre o ciclo da chave, concorrência, rollback, saldo, PATCH, séries, transferência, fatura, referência OFX, autorização de exclusão, consumo de código de recuperação e exclusão de perfil sintético. O teste de recuperação insere um hash de teste e não envia e-mail. O teste do limitador de janela não simula o proxy do provedor.
+A suíte cobre o ciclo da chave, concorrência, rollback, saldo, PATCH, séries, transferência, fatura, referência OFX, autorização de exclusão, consumo de código de recuperação e exclusão de perfil sintético. Além do teste com hash sintético, MailTests simula o HTTP do Brevo, sem entrega externa. O teste do limitador de janela não simula o proxy do provedor.
 
 ## Verificação de ponta a ponta da fase 7
 
@@ -41,6 +41,10 @@ python3 tests/homologacao_ui.py
 python3 tests/muse_ui.py
 python3 tests/webkit_ui.py
 python3 tests/atualizacao_pwa.py
+python3 tests/privacidade_pwa.py
+node tests/candidato.mjs
 ~~~
 
 O teste de API inclui os fluxos históricos, os 30 métodos e os três modos. A rodada de volume cria 459 lançamentos. O teste de atualização serve outra cópia local do build, muda sua versão de cache e confere o aceite da atualização. O ensaio WebKit usa o motor do navegador emulado e não substitui o Safari instalado em um iPhone. Em caso de várias repetições seguidas, aguarde a janela informada em Retry-After.
+
+O teste de privacidade usa um build local e simula bloqueio, arquivo modificado, sessão anterior, falha de rede e revogação offline. O teste do candidato compila uma cópia temporária sem segredos e gera um contrato de importação no diretório target. A consulta tests/integridade_v3.sql retorna resumos sensíveis apenas para conferência privada. Consulte a [validação da V4](VALIDACAO_V4.md).

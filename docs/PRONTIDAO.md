@@ -1,6 +1,6 @@
 # Finora 2.0 · Candidato com contrato Muse 2.1
 
-**Parecer técnico — manter o uso restrito a ensaios.** O fluxo autônomo foi comprovado localmente com registros sintéticos. Continuam pendentes a validação do provedor de e-mail, o teste com o conector real, o ensaio de recuperação no Neon, o teste de instalação física e a revisão de privacidade. Não houve implantação definitiva, merge, contratação ou intervenção nos dados pessoais do ambiente existente.
+**Parecer técnico** — A [rodada de 17/12/2026](VALIDACAO_V4.md) confirmou o backup, a restauração e a migração isolada. Ainda faltam as validações externas, decisões de privacidade e aprovação de publicação. As evidências visuais nesta página registram a rodada anterior.
 
 ## O que está disponível
 
@@ -10,9 +10,9 @@
 | [Contrato 2.1.0 da branch](../src/main/resources/static/openapi.json) | 30 operações validadas contra uma instância local. Importar no Muse somente após atualização coordenada da API. |
 | [Prévia Vercel existente](https://finora-v2-lab-gv86-gabrielvitorprb-engs-projects.vercel.app/) | Versão anterior, requer acesso autorizado. |
 | [API Render existente](https://finora-v2-lab-gv86.onrender.com) e [JSON servido](https://finora-v2-lab-gv86.onrender.com/openapi.json) | Serviço Free com implantação automática desativada. A nova revisão não foi enviada ao serviço. |
-| Produção | Nenhum domínio ou ambiente definitivo publicado. Definir aliases estáveis após aprovação e validar os endereços no CORS, CSP e conector. |
+| Produção | Domínio do projeto verificado. Promoção e validação externa dependem de aprovação. |
 
-Uma implantação do backend executaria a V4 no banco vinculado. Por isso o ensaio usou instâncias locais. Não habilitar a nova interface contra o backend antigo. Os pedidos 11, 12 e 13 e os alegados saldos não foram consultados, aprovados, alterados nem reprocessados. Confirme a situação e os dados de cada pedido antes de qualquer nova ação. Alterar a autonomia nunca aprova retroativamente esses pedidos.
+A API executa a V4 ao iniciar. Não habilitar a nova interface contra o backend antigo. O ensaio de migração usou uma cópia isolada. Os pedidos 11, 12 e 13 permaneceram intactos. A conferência técnica não atesta a exatidão dos extratos nem autoriza a execução dos pedidos.
 
 ## Como funcionará depois da implantação aprovada
 
@@ -30,15 +30,15 @@ O Muse fornece categorias e contas por ID ou nome exato. O Finora confere a prop
 
 | Verificação | Evidência |
 |---|---|
-| Regressão e migração | 14 testes Java anteriores passaram antes e após a primeira migração. A rodada final com Java 21 e Spring Boot 4.0.10 passou em 18 testes, sem erros, falhas ou ignorados. |
+| Regressão e migração | 14 testes Java anteriores passaram antes e após a primeira migração. A rodada final com Java 21 e Spring Boot 4.0.10 passou em 20 testes, sem erros, falhas ou ignorados. |
 | Backup e restauração | PostgreSQL 19 sintético parado, cópia física antes da V4 e restauração em outra instância local. Contagens e totais por perfil foram idênticos. Os 16 perfis originais permaneceram consistentes após a atualização. Não houve cópia de extratos reais. |
 | API local | 147 chamadas no roteiro de contrato e autonomia, incluindo respostas negativas previstas. Todos os 30 métodos foram exercitados com sucesso. Swagger Parser validou OpenAPI 3.0.3. |
 | Autonomia e volume | 200 + 200 + 59 saídas fictícias de R$ 1,00, sem decisão no aplicativo. Houve 459 novas linhas e redução exata de R$ 459,00. Repetir o UUID devolveu o recibo. Outros 459 itens com UUIDs novos foram ignorados pelas referências. Dois pedidos anteriores ao modo Autônomo ficaram pendentes até rejeição explícita do teste. |
 | Erros, histórico e reversão | Lote misto com 2 aceitos, 1 repetido e 3 inconsistentes. Uma linha paga e uma pendente geraram impacto de apenas −R$ 1,00. Reversão de 59 itens, recusa da segunda reversão e reprocessamento com UUID novo. A tentativa de desfazer outro lote com uma linha alterada falhou sem remoção parcial. |
 | Autorização | Chave sem escopo recusada, chave do Muse impedida de definir autonomia, titular diferente impedido de consultar ou reverter lote de outro usuário. Verificação de expiração do pedido, histórico de edição, revogação de sessão e de credenciais. |
-| Perfil restrito local | Duas instâncias no mesmo PostgreSQL sintético. Perfil production negou cadastro e acesso financeiro sem verificação, manteve a rota de segurança, bloqueou corpo excessivo com 413 e limitou login com 429 e Retry-After. CORS recusou origem estranha. Saúde 204 com identificador da requisição. |
+| Perfil restrito local | Duas instâncias no mesmo PostgreSQL sintético. Perfil production negou cadastro e manteve o acesso autenticado sem verificação obrigatória, manteve a rota de segurança, bloqueou corpo excessivo com 413 e limitou login com 429 e Retry-After. CORS recusou origem estranha. Saúde 204 com identificador da requisição. |
 | E-mail | 503 sem configuração. Testes transacionais com hashes de teste validaram expiração, consumo único, troca de endereço e revogação. Entrega e recebimento reais não executados. |
-| Frontend | Instalação limpa pelo lockfile, build Vite e 2 testes Node de CSV e OFX aprovados. JS principal local de 759,27 kB minificado, 224,67 kB comprimido. O aviso de tamanho permanece. |
+| Frontend | Instalação limpa pelo lockfile, build Vite e 2 testes Node de CSV e OFX aprovados. JS inicial local de 287,01 kB minificado, 93,04 kB comprimido. Gráficos separados. |
 | Chromium | Desktop 1366, tablet 768, celular 390 e 320. Revisão de 12 linhas com edição, seleção de 11 e aprovação. Busca por texto corrigido, paginação, ativação autenticada de Autônomo e importação seguinte sem pedido. Senhas ocultas por padrão e controle de visibilidade em login, cadastro, confirmação, recuperação, troca e emissão de chave. Temas, gráficos, faturas, logout e recarga offline verificados. |
 | Atualização PWA | Manifesto, instalação elegível no Chromium, ícones, cache de recursos estáticos, detecção de nova versão, aceite, recarga e descarte do cache anterior. Sem conteúdo privado acessível na recarga testada após logout. |
 | WebKit 26.5 | Emulação com toque a 390 × 844. Cadastro, visibilidade de senha, manifesto, ícones, service worker, temas, Muse e logout passaram. Não é prova de instalação no Safari de um aparelho real. |
@@ -49,9 +49,9 @@ Durante os ensaios, a busca inicialmente não localizava o texto corrigido de um
 ## Segurança e privacidade
 
 - O npm audit inicial indicou três alertas altos e um crítico. Após atualizar o lockfile, a consulta indicou zero. O OSV não devolveu alertas para os 76 componentes Maven identificados no JAR. O Gitleaks examinou o histórico Git disponível sem relatar segredos. Essas verificações não demonstram ausência de vulnerabilidades.
-- Limites de corpo, cadastro opcional, exigência de verificação no perfil restrito, cotas por IP, usuário, credencial e endereço, registros sem payload, hash das chaves, consentimento documentado e revogação foram implementados ou reforçados. A configuração de proxy depende de teste na infraestrutura real.
+- Limites de corpo, cadastro opcional, verificação opcional, cotas por IP, usuário, credencial e endereço, registros sem payload, hash das chaves, consentimento documentado e revogação foram implementados ou reforçados. A configuração de proxy depende de teste na infraestrutura real.
 - A autenticação usa cabeçalhos explícitos, sem cookie financeiro automático. O código revisado usa parâmetros SQL e nomes de tabela de listas internas. A interface usa textos escapados pelo React, CSP restrita e rejeição de arquivos inesperados. Revisar também os endpoints legados, a proteção contra XSS e a dependência do armazenamento da sessão na aba antes de ampliar o acesso. Não houve auditoria independente.
-- O telefone, nome e e-mail identificam a conta. O backend e o Neon recebem os registros financeiros. A Vercel distribui o cliente. O provedor de e-mail recebe o endereço e o código. Ao usar o Muse, mensagens, documentos enviados pelo usuário e respostas autorizadas podem ser tratados pela Meta conforme as políticas externas. Não enviar credenciais ao assistente.
+- O telefone, nome e e-mail identificam a conta. O backend e o Neon recebem os registros financeiros. A Vercel distribui o cliente. Quando configurado, o provedor de e-mail receberá o endereço e o código. Ao usar o Muse, mensagens, documentos enviados pelo usuário e respostas autorizadas podem ser tratados pela Meta conforme as políticas externas. Não enviar credenciais ao assistente.
 - Perfil permite exportação, encerramento de sessões e exclusão com senha e frase de confirmação. A exclusão com histórico legado pode exigir análise separada. O registro de preferências guarda escolhas de autonomia e desativação. Há uma opção de contato configurável. Ainda falta o canal aprovado.
 - O prazo de uso dos códigos é de 15 minutos, das sessões de 12 horas e dos pedidos de 24 horas. Expiração não significa exclusão. A V4 preserva histórico, payloads e recibos. Definir com o controlador prazos de retenção, descarte, atendimento ao titular, bases legais, transferência internacional, incidentes e exclusão em backups. Não executar limpeza financeira automática. Não há declaração de conformidade integral com a LGPD.
 
@@ -60,7 +60,7 @@ Durante os ensaios, a busca inicialmente não localizava o texto corrigido de um
 | Dependência | Próximo critério de aceite |
 |---|---|
 | E-mail | Autorizar remetente gratuito e validar o ciclo completo em caixas reais. Não ativar verificação obrigatória sobre perfis pessoais sem assegurar acesso. |
-| Neon Free | Verificar espaço, computação, conexões, janela de recuperação e custo de snapshots e históricos em JSON. Validar o backup real em destino restrito somente com autorização. Uma cópia no mesmo provedor não elimina o risco de perda da conta. |
+| Neon Free | Verificar espaço, computação, conexões, janela de recuperação e custo de snapshots e históricos em JSON. Renovar o backup e validar o novo ponto antes do corte. Uma cópia no mesmo provedor não elimina o risco de perda da conta. |
 | Render Free | Considerar inatividade, partida a frio, memória, disponibilidade, tráfego e restrições de SMTP. Validar cadeia de proxies, limites compartilhados e tempo de processamento com a latência do Neon. A API HTTPS de e-mail evita depender de uma porta SMTP aberta. |
 | Vercel Hobby | Confirmar elegibilidade para uso pessoal e não comercial. Validar os limites de tráfego e builds, domínios, CSP e instalação sob autenticação. Não usar link temporário como endereço permanente. |
 | Muse e aparelhos | Validar a nova especificação em conector separado com dados fictícios. Conferir perguntas sobre ambiguidades, reenvios, anexos, instalação Android e iPhone, abertura independente e atualização em aparelho físico. |
