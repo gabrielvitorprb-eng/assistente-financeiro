@@ -142,6 +142,11 @@ try {
     join(release, "muse-2.1.0.json"),
     JSON.stringify(contract, null, 2) + "\n",
   );
+  assert.deepEqual(
+    JSON.parse(read(join(repo, "docs/muse/finora-2.1.0.json"))),
+    contract,
+    "O arquivo de importação do Muse mudou. Confira a origem, a versão e o contrato gerado em target/finora.",
+  );
   console.log(
     "OK build Vercel restrito e quatro configurações inseguras recusadas.",
   );

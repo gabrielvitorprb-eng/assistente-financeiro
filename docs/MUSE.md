@@ -1,5 +1,12 @@
 # Conector financeiro do Muse
 
+## Arquivo preparado para o conector 2.1.0
+
+[Baixar o contrato com a origem HTTPS preenchida](muse/finora-2.1.0.json). Usar o arquivo somente depois de confirmar que o Render aprovado serve a versão 2.1.0 com as mesmas 30 operações. O campo `openapi` identifica o formato 3.0.3. A versão do Finora para o conector fica em `info.version`. A importação do arquivo não concede acesso aos dados. A chave deve ser cadastrada separadamente no formulário seguro do conector.
+
+A fonte é `src/main/resources/static/openapi.json`. Em uma atualização, executar `node tests/candidato.mjs`, revisar o resultado em `target/finora/muse-2.1.0.json` e atualizar a cópia de distribuição. O teste compara o conteúdo completo após preencher a origem. Nenhum desses passos chama o Muse ou altera o servidor.
+
+
 Use a URL HTTPS pública do backend seguida de `/api/integrations/v1`. Para desenvolvimento, use `http://localhost:8080/api/integrations/v1` diretamente no backend. O proxy Vite remove o primeiro `/api`. A publicação da branch não ativa o conector em produção.
 
 ## Contrato
