@@ -4,7 +4,13 @@ async function apiFetch(path, options = {}) {
   const token = window.sessionStorage.getItem("sessionToken");
   const headers = new Headers(options.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers,
+    cache: "no-store",
+    redirect: "error",
+    credentials: "omit",
+  });
   if (
     response.status === 401 &&
     token &&

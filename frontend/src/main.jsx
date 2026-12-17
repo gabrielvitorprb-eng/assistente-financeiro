@@ -23,14 +23,44 @@ import {
   Integration,
   Imports,
 } from "./pages/Finance";
-import Reports from "./pages/Reports";
+const Reports = React.lazy(() => import("./pages/Reports"));
 import Editor from "./components/Editor";
 import "@fontsource-variable/manrope/index.css";
 import "./styles.css";
 
 import { usePwa } from "./hooks/usePwa";
 function App() {
-  const { online, update, installError } = usePwa();
+  const { online, update, installError, installed, install } = usePwa();
+  const installation = installed ? (
+    <p role="status">Finora instalado</p>
+  ) : (
+    <details className="panel">
+      <summary>Instalar o Finora</summary>
+      {installError && (
+        <p role="alert">
+          Instalação indisponível. Confira a conexão, o endereço seguro e a
+          autorização de acesso à prévia.
+        </p>
+      )}
+      {install && (
+        <button type="button" className="primary-button" onClick={install}>
+          Instalar neste dispositivo
+        </button>
+      )}
+      <p>
+        Android · No menu do Chrome, escolha Instalar aplicativo ou Adicionar à
+        tela inicial.
+      </p>
+      <p>
+        iPhone · No Safari, toque em Compartilhar, Adicionar à Tela de Início e
+        Adicionar.
+      </p>
+      <p>
+        Abra pelo ícone e entre com sua conta. A prévia pode pedir acesso à
+        Vercel. Sem conexão, as finanças ficam ocultas.
+      </p>
+    </details>
+  );
   const banner = update && (
     <button className="toast" onClick={update}>
       Nova versão disponível · Atualizar
@@ -73,6 +103,14 @@ function App() {
     setModal({ kind, row, id: crypto.randomUUID() });
   }
   const [verify, requireVerification] = useState(false);
+  useEffect(() => {
+    if (!online) {
+      setData(null);
+      setModal(null);
+      fail("");
+      tell("");
+    }
+  }, [online]);
   async function refresh() {
     const session = sessionStorage.getItem("sessionToken");
     const security = data ? {} : await api.getJson("/security");
@@ -81,12 +119,18 @@ function App() {
       requireVerification(true);
       return;
     }
-    const [d, keys] = await Promise.all([
+    const [d, keys, profile] = await Promise.all([
       api.getJson("/finora"),
       api.getJson("/muse/keys"),
+      user.nome ? null : api.getJson(`/usuarios/${user.usuarioId}`),
     ]);
-    if (session === sessionStorage.getItem("sessionToken"))
+    if (
+      navigator.onLine &&
+      session === sessionStorage.getItem("sessionToken")
+    ) {
+      if (profile) setUser(profile);
       setData({ ...d, keys });
+    }
   }
   async function run(task, success = "Alteração salva") {
     setBusy(true);
@@ -104,8 +148,8 @@ function App() {
     }
   }
   useEffect(() => {
-    if (user) run(async () => {}, "");
-  }, [user?.usuarioId]);
+    if (user && online) run(async () => {}, "");
+  }, [user?.usuarioId, online]);
   useEffect(() => {
     const t = setTimeout(() => tell(""), 4500);
     return () => clearTimeout(t);
@@ -151,7 +195,7 @@ function App() {
     return (
       <>
         {banner}
-        <AuthScreen onAuthenticated={setUser} />
+        <AuthScreen onAuthenticated={setUser} installation={installation} />
         <div className="login-theme">{appearance}</div>
       </>
     );
@@ -197,26 +241,7 @@ function App() {
           </button>
         ))}
       </div>
-      <details className="panel">
-        <summary>Instalar o Finora</summary>
-        {installError && (
-          <p role="alert">
-            Não foi possível preparar a instalação. Verifique a conexão e o
-            acesso à prévia protegida.
-          </p>
-        )}
-        <p>
-          Use uma conexão segura e entre na prévia se solicitado. Android · No
-          Chrome, abra o menu e escolha Instalar aplicativo ou Adicionar à tela
-          inicial.
-        </p>
-        <p>
-          iPhone · No Safari, toque em Compartilhar, Adicionar à Tela de Início
-          e Adicionar. Abra pelo ícone da tela inicial. Se o navegador pedir
-          autenticação da Vercel, entre novamente. Sem rede, as finanças ficam
-          ocultas.
-        </p>
-      </details>
+      {installation}
       <Security />
       <Profile
         usuario={user}
@@ -262,7 +287,9 @@ function App() {
               </small>
               <h1>
                 {page === "home"
-                  ? "Olá, " + user.nome.split(" ")[0]
+                  ? user.nome
+                    ? "Olá, " + user.nome.split(" ")[0]
+                    : "Finora"
                   : pages[page][0]}
               </h1>
             </div>
@@ -314,7 +341,11 @@ function App() {
               ) : page === "ledger" ? (
                 <Ledger />
               ) : page === "reports" ? (
-                <Reports />
+                <React.Suspense
+                  fallback={<p role="status">Carregando gráficos…</p>}
+                >
+                  <Reports />
+                </React.Suspense>
               ) : page === "profile" ? (
                 account
               ) : page === "muse" ? (
@@ -328,7 +359,7 @@ function App() {
               )}
             </div>
           ) : (
-            <button onClick={logout}>
+            <button onClick={logout} disabled={busy}>
               {busy ? "Carregando…" : "Voltar ao login"}
             </button>
           )}

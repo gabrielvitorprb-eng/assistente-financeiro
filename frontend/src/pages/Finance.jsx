@@ -20,7 +20,9 @@ import { useApp, label, sum, net, date, today } from "../contexts/Finora";
 import { parseStatement, warning } from "../utils/import";
 import { MuseKeys } from "../Settings";
 import * as api from "../services/api";
-import { Ring } from "./Reports";
+const Ring = React.lazy(() =>
+  import("./Reports").then(({ Ring }) => ({ default: Ring })),
+);
 
 const Empty = ({ children }) => (
   <div className="empty">
@@ -171,7 +173,9 @@ export function Dashboard() {
           </div>
           <Entries rows={period.slice(0, 5)} />
         </div>
-        <Ring rows={period} />
+        <React.Suspense fallback={<p role="status">Carregando gráfico…</p>}>
+          <Ring rows={period} />
+        </React.Suspense>
         <div className="panel">
           <h2>Próximos vencimentos</h2>
           <Entries rows={due.slice(0, 4)} />

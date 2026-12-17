@@ -23,11 +23,19 @@ const colors = [
   "#76b7bc",
 ];
 function grouped(rows, list, key) {
+  const cents = new Map();
+  for (const row of rows) {
+    if (row.tipo === "SAIDA")
+      cents.set(
+        row[key],
+        (cents.get(row[key]) || 0) + Math.round(100 * row.valor),
+      );
+  }
   return list
     .map((a, i) => ({
       id: a.id,
       name: a.nome,
-      value: sum(rows.filter((t) => t.tipo === "SAIDA" && t[key] === a.id)),
+      value: (cents.get(a.id) || 0) / 100,
       fill: a.cor || colors[i % 6],
     }))
     .filter((r) => r.value);

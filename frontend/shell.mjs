@@ -13,14 +13,20 @@ const shell = [
 ];
 const hash = createHash("sha256");
 hash.update(readFileSync("worker.js"));
-for (const f of shell)
-  hash.update(readFileSync("dist" + (f === "/" ? "/index.html" : f)));
+const integrity = {};
+for (const f of shell) {
+  const file = readFileSync("dist" + (f === "/" ? "/index.html" : f));
+  integrity[f] = "sha256-" + createHash("sha256").update(file).digest("base64");
+}
+hash.update(JSON.stringify(integrity));
 writeFileSync(
   "dist/sw.js",
   'const version="finora-' +
     hash.digest("hex").slice(0, 18) +
     '",shell=' +
     JSON.stringify(shell) +
+    ",integrity=" +
+    JSON.stringify(integrity) +
     ";\n" +
     readFileSync("worker.js", "utf8"),
 );

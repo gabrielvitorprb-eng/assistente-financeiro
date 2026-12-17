@@ -1,8 +1,11 @@
 import { createContext, useContext } from "react";
 export const Finora = createContext(null);
 export const useApp = () => useContext(Finora);
-export const brl = (n) =>
-  Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const currency = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+export const brl = (n) => currency.format(Number(n));
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const date = (s) => s?.split("-").reverse().join("/");
 export const sum = (rows) =>

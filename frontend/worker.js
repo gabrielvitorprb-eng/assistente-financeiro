@@ -4,7 +4,8 @@ self.addEventListener("install", (event) =>
       const responses = await Promise.all(
         shell.map((path) =>
           fetch(path, {
-            cache: "reload",
+            cache: "no-store",
+            integrity: integrity[path],
             redirect: "error",
             credentials: "same-origin",
           }),
@@ -15,9 +16,9 @@ self.addEventListener("install", (event) =>
           .get("content-type")
           ?.includes("text/html");
         if (
-          !response.ok ||
+          response.status !== 200 ||
           response.redirected ||
-          (shell[index] !== "/" && html)
+          (shell[index] === "/" ? !html : html)
         )
           throw Error("Recurso indisponível");
       }
@@ -47,7 +48,9 @@ self.addEventListener("fetch", (event) => {
     url.origin !== self.location.origin ||
     url.search ||
     !shell.includes(url.pathname) ||
-    event.request.headers.has("Authorization")
+    event.request.headers.has("Authorization") ||
+    event.request.headers.has("X-API-Key") ||
+    event.request.headers.has("Range")
   )
     return;
   event.respondWith(

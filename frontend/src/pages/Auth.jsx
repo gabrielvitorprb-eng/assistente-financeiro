@@ -6,13 +6,34 @@ export { AuthScreen, Profile, useStoredUser };
 function useStoredUser() {
   const [usuario, setUsuarioState] = useState(() => {
     const stored = window.sessionStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : null;
+    if (!window.sessionStorage.getItem("sessionToken")) {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    try {
+      const { usuarioId } = JSON.parse(stored);
+      if (Number.isSafeInteger(usuarioId) && usuarioId > 0) {
+        window.sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ usuarioId }),
+        );
+        return { usuarioId };
+      }
+    } catch {
+      /* Descartar armazenamento antigo ou incompleto. */
+    }
+    window.sessionStorage.removeItem(STORAGE_KEY);
+    window.sessionStorage.removeItem("sessionToken");
+    return null;
   });
 
   function setUsuario(nextUser) {
     setUsuarioState(nextUser);
     if (nextUser) {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
+      window.sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ usuarioId: nextUser.usuarioId }),
+      );
     } else {
       window.sessionStorage.removeItem(STORAGE_KEY);
       window.sessionStorage.removeItem("sessionToken");
@@ -22,7 +43,7 @@ function useStoredUser() {
   return [usuario, setUsuario];
 }
 
-function AuthScreen({ onAuthenticated }) {
+function AuthScreen({ onAuthenticated, installation }) {
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -158,20 +179,28 @@ function AuthScreen({ onAuthenticated }) {
                 : "Cadastrar"}
           </button>
         </form>
-        {mode === "login" && <Recovery />}
+        {mode === "login" &&
+          (import.meta.env.VITE_MAIL_ENABLED === "false" ? (
+            <p>Recuperação por e-mail temporariamente indisponível.</p>
+          ) : (
+            <Recovery />
+          ))}
+        {installation}
         <Policy />
 
-        <button
-          className="ghost-button"
-          type="button"
-          onClick={() => {
-            setError("");
-            updateField("senha", "");
-            setMode(mode === "login" ? "register" : "login");
-          }}
-        >
-          {mode === "login" ? "Criar nova conta" : "Já tenho conta"}
-        </button>
+        {import.meta.env.VITE_REGISTRATION !== "false" && (
+          <button
+            className="ghost-button"
+            type="button"
+            onClick={() => {
+              setError("");
+              updateField("senha", "");
+              setMode(mode === "login" ? "register" : "login");
+            }}
+          >
+            {mode === "login" ? "Criar nova conta" : "Já tenho conta"}
+          </button>
+        )}
       </section>
     </main>
   );
