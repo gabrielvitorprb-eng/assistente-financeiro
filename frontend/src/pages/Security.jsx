@@ -13,22 +13,23 @@ export function Policy() {
       </p>
       <p>
         Nome, e-mail e telefone identificam o perfil. Registros financeiros
-        alimentam saldos e relatórios. A aplicação usa armazenamento de sessão
-        na aba e grava a aparência no dispositivo. O cache offline contém apenas
-        a interface.
+        alimentam saldos e relatórios. A aba guarda o identificador do perfil e
+        o token de sessão. A preferência de aparência fica no dispositivo. O
+        cache offline contém apenas a interface.
       </p>
       <p>
-        Neon, Render e Vercel processam dados para operar o serviço e podem
-        utilizar infraestrutura no exterior. Se ativar o Muse, informações
-        autorizadas podem ser compartilhadas com a Meta, sujeitas às políticas
-        dela. A revogação interrompe acessos futuros.
+        A API no Render recebe as operações e o Neon armazena os registros. A
+        Vercel entrega a interface e pode registrar dados de acesso, como o IP.
+        Os provedores podem usar infraestrutura no exterior. Se ativar o Muse,
+        informações autorizadas podem ser compartilhadas com a Meta, sujeitas às
+        políticas dela. A revogação interrompe acessos futuros.
       </p>
       <p>
-        O serviço de e-mail recebe endereço e código temporário, válido por 15
-        minutos. Pedidos do Muse expiram em 24 horas. As decisões, recibos e
-        movimentos ficam no histórico da conta. Em Muse, pause o
-        compartilhamento e revogue as chaves a qualquer momento. Mensagens e
-        anexos enviados ao WhatsApp seguem as políticas da Meta.
+        Quando configurado, o serviço de e-mail recebe o endereço e um código
+        temporário, válido por 15 minutos. Pedidos do Muse expiram em 24 horas.
+        As decisões, recibos e movimentos ficam no histórico da conta. Em Muse,
+        pause o compartilhamento e revogue as chaves a qualquer momento.
+        Mensagens e anexos enviados ao WhatsApp seguem as políticas da Meta.
       </p>
       <p>
         {import.meta.env.VITE_PRIVACY_CONTACT
@@ -37,8 +38,9 @@ export function Policy() {
       </p>
       <p>
         Você pode consultar, corrigir e exportar registros, revogar acessos e
-        solicitar exclusão no perfil. Cópias de recuperação podem permanecer até
-        expirar. O controlador, contato de privacidade, bases legais e prazos de
+        solicitar exclusão no perfil. A exclusão no aplicativo não apaga
+        imediatamente as cópias de recuperação. A retenção dessas cópias exige
+        revisão. O controlador, contato de privacidade, bases legais e prazos de
         retenção precisam ser formalizados antes da abertura ao público.
       </p>
     </details>

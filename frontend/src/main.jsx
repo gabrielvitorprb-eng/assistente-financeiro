@@ -358,10 +358,15 @@ function App() {
                 <Resources />
               )}
             </div>
+          ) : busy ? (
+            <p role="status">Carregando suas informações…</p>
           ) : (
-            <button onClick={logout} disabled={busy}>
-              {busy ? "Carregando…" : "Voltar ao login"}
-            </button>
+            <div className="actions">
+              <button onClick={() => run(async () => {}, "")}>
+                Tentar novamente
+              </button>
+              <button onClick={logout}>Voltar ao login</button>
+            </div>
           )}
           {modal && <Editor key={modal.id} />}
         </main>

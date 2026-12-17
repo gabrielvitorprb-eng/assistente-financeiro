@@ -48,6 +48,27 @@ def installation_failure(browser, root, mode):
             http.shutdown()
 
 
+def cold_start(browser):
+    page=browser.new_page()
+    try:
+        pending=[]
+        page.route("**/auth/login",lambda route: pending.append(route))
+        page.goto('http://localhost:4173/')
+        page.locator('.auth-form input[type=email]').fill('teste@example.invalid')
+        page.locator('.auth-form input[type=password]').fill(secrets.token_hex(12))
+        page.get_by_role('button',name='Entrar',exact=True).click()
+        page.get_by_text("O servidor pode estar iniciando",exact=False).wait_for(timeout=16000)
+        assert page.get_by_role('button',name='Enviando...',exact=True).is_disabled()
+        assert len(pending)==1
+        pending[0].abort()
+        page.get_by_text("Não foi possível conectar ao Finora",exact=False).wait_for()
+        assert not page.evaluate("sessionStorage.length")
+        assert len(pending)==1
+        print("OK início lento, falha de rede sem reenvio e sem sessão")
+    finally:
+        page.close()
+
+
 def session(browser):
     ctx=browser.new_context()
     page=ctx.new_page()
@@ -101,4 +122,5 @@ with sync_playwright() as pw:
     for mode in ('redirect','integridade'):
         installation_failure(browser,root,mode)
     session(browser)
+    cold_start(browser)
     browser.close()

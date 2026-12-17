@@ -46,6 +46,12 @@ function useStoredUser() {
 function AuthScreen({ onAuthenticated, installation }) {
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [loading]);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     nome: "",
@@ -60,6 +66,7 @@ function AuthScreen({ onAuthenticated, installation }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (loading) return;
     if (
       mode === "register" &&
       new FormData(event.currentTarget).get("confirmation") !== form.senha
@@ -80,6 +87,7 @@ function AuthScreen({ onAuthenticated, installation }) {
     } catch (err) {
       setError(err.message);
     } finally {
+      setSlow(false);
       setLoading(false);
     }
   }
@@ -112,6 +120,12 @@ function AuthScreen({ onAuthenticated, installation }) {
         </div>
 
         {error && <Notice type="error" text={error} />}
+        {slow && (
+          <p role="status">
+            O servidor pode estar iniciando após um período de inatividade.
+            Aguarde sem reenviar o formulário.
+          </p>
+        )}
 
         <form className="auth-form" onSubmit={submit}>
           {mode === "register" && (
@@ -191,6 +205,7 @@ function AuthScreen({ onAuthenticated, installation }) {
         {import.meta.env.VITE_REGISTRATION !== "false" && (
           <button
             className="ghost-button"
+            disabled={loading}
             type="button"
             onClick={() => {
               setError("");

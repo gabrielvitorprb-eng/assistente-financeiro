@@ -4,13 +4,27 @@ async function apiFetch(path, options = {}) {
   const token = window.sessionStorage.getItem("sessionToken");
   const headers = new Headers(options.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-    cache: "no-store",
-    redirect: "error",
-    credentials: "omit",
-  });
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      signal: AbortSignal.timeout?.(180000),
+      ...options,
+      headers,
+      cache: "no-store",
+      redirect: "error",
+      credentials: "omit",
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    if (!options.method || path === "/auth/login") {
+      throw Error(
+        "Não foi possível conectar ao Finora. Confira a rede e tente novamente em instantes.",
+      );
+    }
+    throw Error(
+      "O servidor não confirmou a operação. Confira o histórico antes de repetir.",
+    );
+  }
   if (
     response.status === 401 &&
     token &&
