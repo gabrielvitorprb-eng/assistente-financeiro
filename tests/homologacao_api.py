@@ -108,7 +108,7 @@ def exercise(key, restricted):
     assert len(get('/invoices')) == 12 and len(get('/due')) == 12
     confirm('/invoices/pay', accountId=account, cardId=card, date='2026-09-22', amount=363.59)
     assert get('/invoices')[0]['aberto'] == 0 and len(get('/due')) == 11
-    confirm('/imports', items=[dict(expense, source='MUSE', reference='test-01', accountId=account)])
+    confirm('/imports', items=[dict(expense, description='Outra despesa', source='MUSE', reference='test-01', accountId=account)])
     confirm('/transactions/delete-request', id=initial['id'])
     assert get('/balance')['total'] == -731.85
     assert get('/summary') and get('/goals') == [] and get('/budgets') == []
@@ -135,11 +135,101 @@ def exercise(key, restricted):
         assert get('/balance')['total'] == (-431.85 if kind == 'INCOME' else -731.85)
 
 
+    extra = create('/goals', name='Viagem', amount=100, date='2027-03-01')
+    create('/goals/update', id=extra['id'], name='Viagem 2', amount=200, date='2027-04-01')
+    create('/contributions', id=extra['id'], amount=20, date='2027-01-02')
+    create('/budgets', categoryId=car, date='2027-01-02', amount=10)
+    assert len(get('/budgets')) == 2
+    assert any(r['nome'] == 'Viagem 2' and r['salvo'] == 20 for r in get('/goals'))
+    confirm('/recurrences', type='EXPENSE', description='Recorrente', amount=15, count=2,
+            accountId=account, categoryId=cat, date='2027-02-10')
+    assert get('/balance')['total'] == -731.85
+
+
+def autonomy(key, restricted):
+    def read(path):
+        return request(prefix+path, 200, key)
+
+    def mode(name, code=200, consent=True, pwd=None):
+        return request('/security/muse', code, auth, dict(enabled=True, mode=name,
+                       password=pwd or password, consent=consent))
+
+    def send(items, headers=None, code=201):
+        return request(prefix+'/imports', code, headers or unique(key), dict(items=items))
+
+    def undo(batch, code=200):
+        return request('/security/undo', code, auth, dict(batchId=batch, password=password))
+
+    def line(n):
+        return dict(source='OFX', type='EXPENSE', accountName='Principal', categoryId=cat,
+                    date='2027-05-10', description='Compra '+str(n), reference='b-'+str(n), amount=1)
+
+    cat = read('/categories')[0]['id']
+    baseline = read('/balance')['total']
+    mode('MANUAL')
+    entry = dict(type='EXPENSE', status='PENDING', date='2027-07-31',
+                 description='Revisar', categoryId=cat, amount=7)
+    headers = unique(key)
+    review = request(prefix+'/transactions', 202, headers, entry)
+    assert not any(r['description']=='Revisar' for r in read('/transactions'))
+    manual = send([line(1000)], code=202)
+    mode('AUTO', 403, pwd='senha-incorreta')
+    mode('AUTO', 400, consent=False)
+    mode('AUTO')
+    assert request(prefix+'/transactions', 202, headers, entry) == review
+    assert read('/balance')['total'] == baseline
+    send([line(1)], unique(restricted), 403)
+    initial = request('/finora', headers=auth)
+    assert len(initial['requests']) == 2
+    batches = []
+    for start, count in [(0,200),(200,200),(400,59)]:
+        items = [line(i) for i in range(start, start+count)]
+        h = unique(key)
+        receipt = send(items,h)
+        assert receipt['count']==count and receipt['impact']==-count and not receipt['issues']
+        assert send(items,h) == receipt
+        repeat = send(items)
+        assert repeat['count']==0 and repeat['ignored']==count
+        batches.append(receipt['batchId'])
+    data = request('/finora', headers=auth)
+    assert len(data['transactions']) == len(initial['transactions']) + 459
+    assert len(data['requests']) == 2
+    assert read('/balance')['total'] == round(baseline-459,2)
+    print('OK 459 registros automáticos e 459 repetições ignoradas, sem aprovar pedidos antigos')
+    undo(batches[-1])
+    undo(batches[-1],409)
+    assert read('/balance')['total'] == round(baseline-400,2)
+    assert send([line(i) for i in range(400,459)])['count']==59
+    tx = next(t for t in data['transactions'] if t['banco_ref']=='b-10')
+    target = prefix+'/transactions/'+str(tx['id'])
+    request(target, 200, key, dict(description='Revisado'), 'PATCH')
+    undo(batches[0],409)
+    assert read('/balance')['total'] == round(baseline-459,2)
+    receipt = send([line(1),dict(line(1010),amount=-1),line(1011),
+                    dict(line(1012),accountName='Carteira',amount=15,type='INCOME'),
+                    dict(line(1013),amount=15),dict(line(1014),status='PENDING')])
+    assert receipt['count']==2 and receipt['inconsistent']==3 and receipt['ignored']==1
+    assert receipt['impact']==-1 and receipt['status']=='NEEDS_CLARIFICATION'
+    assert [r['reason'] for r in receipt['issues']].count('CHECK_TRANSFER')==2
+    assert send([{k:v for k,v in line(1011).items() if k!='reference'}])['count']==0
+    assert send([dict(line(1010),amount=8)])['count']==1
+    deletion=request(prefix+'/transactions/delete-request',202,unique(key),dict(id=tx['id']))
+    request('/finora/reject',200,unique(auth),dict(id=deletion['requestId']))
+    history=request('/finora/activity?status=Desfeita',headers=auth)
+    assert len(history)==1 and history[0]['id']==batches[2]
+    assert any(r['acao']=='patch' and r['anterior'] and r['posterior'] for r in request('/finora/export',headers=auth)['activities'])
+    for previous in (review,manual):
+        request('/finora/reject',200,unique(auth),dict(id=previous['requestId']))
+    mode('SMART')
+    send([line(2000)],code=202)
+    assert request('/finora',headers=auth)['preferences']['autonomia']=='SMART'
+
+
 spec = request('/openapi.json')
 assert spec == json.loads((Path(__file__).resolve().parents[1] / 'src/main/resources/static/openapi.json').read_text())
 operations = {(path, method): op['operationId'].replace('_', ':')
               for path, ops in spec['paths'].items() for method, op in ops.items()}
-assert len(operations) == len(set(operations.values())) == 25
+assert len(operations) == len(set(operations.values())) == 30
 request(prefix+'/balance', 401)
 password = secrets.token_hex(12)
 email = str(uuid.uuid4())+'@example.invalid'
@@ -149,6 +239,8 @@ auth = {'Authorization': 'Bearer '+user['token']}
 try:
     with credential(['balance:read']) as restricted, credential(list(operations.values())) as key:
         exercise(key, restricted)
+        if sys.argv[1]=="local":
+            autonomy(key, restricted)
 finally:
     request('/auth/logout', 204, auth, method='POST')
 request('/finora', 401, auth)

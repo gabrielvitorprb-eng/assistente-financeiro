@@ -40,10 +40,27 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
         click('Salvar')
         page.locator('dialog').wait_for(state='detached')
 
+    def eyes(root, count):
+        fields=root.locator('.password')
+        assert fields.count()==count
+        for field in fields.all():
+            target=field.locator('input')
+            assert target.get_attribute('type')=='password'
+            field.get_by_role('button',name='Mostrar senha').click()
+            assert target.get_attribute('type')=='text'
+            field.get_by_role('button',name='Ocultar senha').click()
+            assert target.get_attribute('type')=='password'
+
+    eyes(page.locator('.auth-form'),1)
+    page.get_by_text('Esqueci minha senha').click()
+    eyes(page.locator('.auth-panel details').first,2)
+    page.get_by_text('Esqueci minha senha').click()
     screenshot('login')
     click('Criar nova conta')
     values = ['Ana Lima', secrets.token_hex(12)+'@example.invalid',
               secrets.token_hex(12), '119%08d'%secrets.randbelow(100000000)]
+    eyes(page.locator('.auth-form'),2)
+    values.append(values[2])
     for i, value in enumerate(values):
         page.locator('.auth-form input').nth(i).fill(value)
     click('Cadastrar')
@@ -98,6 +115,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")=='dark'
     click('Claro')
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")=='light'
+    page.get_by_text("Alterar senha e revogar chaves").click()
+    eyes(page.locator("details").filter(has_text="Alterar senha e revogar chaves").last,3)
+    page.get_by_text("Alterar senha e revogar chaves").click()
     screenshot('perfil')
     assert page.evaluate("navigator.serviceWorker.ready.then(r=>!!r.active)")
     cdp=context.new_cdp_session(page)
