@@ -26,7 +26,9 @@ export default defineConfig(({ mode }) => {
         "Confira VITE_API_URL e a origem HTTPS de connect-src em vercel.json.",
       );
     }
-    for (const name of Object.keys(env).filter((k) => k.startsWith("VITE_"))) {
+    for (const name of Object.keys(env).filter(
+      (k) => k.startsWith("VITE_") && !k.startsWith("VITE_VERCEL_"),
+    )) {
       if (
         ![
           "VITE_API_URL",

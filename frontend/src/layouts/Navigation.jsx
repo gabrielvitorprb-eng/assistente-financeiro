@@ -62,8 +62,8 @@ export function Navigation({ narrow, toggle }) {
         </div>
         <nav>{Object.keys(pages).map(link)}</nav>
         <button onClick={() => go("profile")}>
-          <b className="avatar">{user.nome[0]}</b>
-          <span>{user.nome.split(" ")[0]}</span>
+          <b className="avatar">{user.nome?.[0] ?? "F"}</b>
+          <span>{user.nome?.split(" ")[0] ?? "Perfil"}</span>
         </button>
       </aside>
       <nav className="bottom">
