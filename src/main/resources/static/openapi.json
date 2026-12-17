@@ -2,7 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Finora · Muse",
-    "version": "2.0.0"
+    "version": "2.1.0",
+    "description": "Os modos Manual, Inteligente e Autônomo são definidos apenas no aplicativo. Nunca trate 202 como conclusão. Lotes incertos exigem esclarecimentos pelo WhatsApp. Nenhum comando movimenta dinheiro no banco."
   },
   "servers": [
     {
@@ -138,7 +139,7 @@
       "post": {
         "summary": "Criar conta ou carteira",
         "operationId": "accounts_create",
-        "description": "Escopo obrigatório accounts:create. UUID obrigatório.",
+        "description": "Escopo obrigatório accounts:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -219,6 +220,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -330,7 +354,7 @@
       "post": {
         "summary": "Criar categoria",
         "operationId": "categories_create",
-        "description": "Escopo obrigatório categories:create. UUID obrigatório.",
+        "description": "Escopo obrigatório categories:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -408,6 +432,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -561,7 +608,7 @@
       "post": {
         "summary": "Criar lançamento ou repetir uma entrega",
         "operationId": "transactions_create",
-        "description": "Escopo obrigatório transactions:create. Sem conta usa Principal. Sem data usa hoje em America/Sao_Paulo. Reenvie o mesmo corpo e UUID em caso de falha.",
+        "description": "Escopo obrigatório transactions:create. Sem conta usa Principal. Sem data usa hoje em America/Sao_Paulo. Reenvie o mesmo corpo e UUID em caso de falha. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "201": {
             "description": "Lançamento original",
@@ -632,6 +679,29 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -661,7 +731,7 @@
       "patch": {
         "summary": "Editar lançamento parcialmente",
         "operationId": "transactions_update",
-        "description": "Escopo obrigatório transactions:update. Omita campos inalterados. Não envie null, type ou campos desconhecidos. Idempotency-Key opcional para repetir a resposta original.",
+        "description": "Escopo obrigatório transactions:update. Omita campos inalterados. Não envie null, type ou campos desconhecidos. Idempotency-Key opcional para repetir a resposta original. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -729,6 +799,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -831,7 +924,7 @@
       "post": {
         "summary": "Cadastrar cartão",
         "operationId": "cards_create",
-        "description": "Escopo obrigatório cards:create. UUID obrigatório.",
+        "description": "Escopo obrigatório cards:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -906,6 +999,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -1091,6 +1207,161 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Criar meta",
+        "operationId": "goals_create",
+        "description": "Escopo obrigatório goals:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
+        "responses": {
+          "401": {
+            "description": "Chave inválida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conta ou categoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chave de idempotência reutilizada com outro conteúdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "minLength": 1
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "multipleOf": 0.01,
+                    "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "name",
+                  "amount",
+                  "date"
+                ]
+              },
+              "example": {
+                "name": "Reserva",
+                "amount": 250,
+                "date": "2027-01-01"
+              }
+            }
+          }
+        }
       }
     },
     "/budgets": {
@@ -1149,6 +1420,159 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Definir orçamento mensal",
+        "operationId": "budgets_update",
+        "description": "Escopo obrigatório budgets:update. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
+        "responses": {
+          "401": {
+            "description": "Chave inválida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conta ou categoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chave de idempotência reutilizada com outro conteúdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categoryId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "multipleOf": 0.01,
+                    "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "categoryId",
+                  "amount",
+                  "date"
+                ]
+              },
+              "example": {
+                "categoryId": 4,
+                "amount": 250,
+                "date": "2027-01-01"
               }
             }
           }
@@ -1217,9 +1641,9 @@
         }
       },
       "post": {
-        "summary": "Solicitar compra parcelada",
+        "summary": "Compra parcelada",
         "operationId": "installments_create",
-        "description": "Escopo obrigatório installments:create. UUID obrigatório. Confirme em até 24 horas no Finora. Nenhum lançamento alterado até a confirmação.",
+        "description": "Escopo obrigatório installments:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Inteligente também exige aprovação. Autônomo processa diretamente.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -1300,6 +1724,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "firstDue": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 120,
+                      "description": "Distribuição do resto em centavos nas primeiras parcelas. Em cartão, fechamento e vencimento determinam a primeira data."
+                    }
+                  }
                 }
               }
             }
@@ -1575,7 +2026,7 @@
       "post": {
         "summary": "Transferir entre contas",
         "operationId": "transfers_create",
-        "description": "Escopo obrigatório transfers:create. UUID obrigatório.",
+        "description": "Escopo obrigatório transfers:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Inteligente exige aprovação acima de R$ 1.000.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -1653,6 +2104,29 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1716,7 +2190,7 @@
       "post": {
         "summary": "Editar categoria",
         "operationId": "categories_update",
-        "description": "Escopo obrigatório categories:update. UUID obrigatório.",
+        "description": "Escopo obrigatório categories:update. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -1797,6 +2271,29 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1863,7 +2360,7 @@
       "post": {
         "summary": "Solicitar exclusão de lançamento",
         "operationId": "transactions_delete",
-        "description": "Escopo obrigatório transactions:delete. UUID obrigatório. Confirme em até 24 horas no Finora. Nenhum lançamento alterado até a confirmação.",
+        "description": "Escopo obrigatório transactions:delete. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Exclusão exige decisão em todos os modos.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -1987,9 +2484,9 @@
     },
     "/installments/update": {
       "post": {
-        "summary": "Solicitar alteração de toda a série",
+        "summary": "Alteração de toda a série",
         "operationId": "installments_update",
-        "description": "Escopo obrigatório installments:update. UUID obrigatório. Confirme em até 24 horas no Finora. Nenhum lançamento alterado até a confirmação.",
+        "description": "Escopo obrigatório installments:update. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Inteligente também exige aprovação. Autônomo processa diretamente.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -2073,6 +2570,21 @@
                 }
               }
             }
+          },
+          "201": {
+            "description": "Executado automaticamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2130,7 +2642,7 @@
       "post": {
         "summary": "Editar cartão",
         "operationId": "cards_update",
-        "description": "Escopo obrigatório cards:update. UUID obrigatório.",
+        "description": "Escopo obrigatório cards:update. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -2206,6 +2718,29 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2275,9 +2810,9 @@
     },
     "/invoices/pay": {
       "post": {
-        "summary": "Solicitar pagamento integral pelo mês da data",
+        "summary": "Pagamento integral pelo mês da data",
         "operationId": "invoices_pay",
-        "description": "Escopo obrigatório invoices:pay. UUID obrigatório. Confirme em até 24 horas no Finora. Nenhum lançamento alterado até a confirmação.",
+        "description": "Escopo obrigatório invoices:pay. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Inteligente também exige aprovação. Autônomo processa diretamente.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -2358,6 +2893,21 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Executado automaticamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             }
@@ -2422,9 +2972,9 @@
     },
     "/imports": {
       "post": {
-        "summary": "Solicitar importação de até 200 registros",
+        "summary": "Importação de até 200 registros",
         "operationId": "imports_create",
-        "description": "Escopo obrigatório imports:create. UUID obrigatório. Confirme em até 24 horas no Finora. Nenhum lançamento alterado até a confirmação.",
+        "description": "Escopo obrigatório imports:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Inteligente também exige aprovação. Autônomo processa diretamente. Até 200 itens. Use referência estável, conta e categoria por ID ou nome exato. Apenas extratos liquidados admitem PAID implícito. Nunca presuma pagamento de parcela. Em NEEDS_CLARIFICATION pergunte ao titular sobre as linhas sinalizadas. Envie apenas correções com UUID novo. Não envie duas pernas de transferência.",
         "responses": {
           "401": {
             "description": "Chave inválida ou revogada",
@@ -2508,6 +3058,74 @@
                 }
               }
             }
+          },
+          "201": {
+            "description": "Executado automaticamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "batchId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "impact": {
+                      "type": "number"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PROCESSED",
+                        "NEEDS_CLARIFICATION"
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ignored": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "inconsistent": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "batchId": 1,
+                  "count": 199,
+                  "ignored": 0,
+                  "inconsistent": 1,
+                  "impact": 250,
+                  "status": "NEEDS_CLARIFICATION",
+                  "issues": [
+                    {
+                      "line": 5,
+                      "reason": "CHECK_TRANSFER"
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2539,12 +3157,10 @@
                       "type": "object",
                       "required": [
                         "source",
-                        "description",
-                        "accountId",
-                        "categoryId",
-                        "date",
                         "type",
-                        "amount"
+                        "amount",
+                        "date",
+                        "description"
                       ],
                       "properties": {
                         "type": {
@@ -2591,8 +3207,53 @@
                         "reference": {
                           "type": "string",
                           "maxLength": 160
+                        },
+                        "accountName": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "categoryName": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PAID",
+                            "PENDING"
+                          ]
                         }
-                      }
+                      },
+                      "allOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "accountId"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "accountName"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "categoryId"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "categoryName"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     }
                   }
                 }
@@ -2609,6 +3270,522 @@
                     "description": "Oficina"
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goals/update": {
+      "post": {
+        "summary": "Editar meta",
+        "operationId": "goals_update",
+        "description": "Escopo obrigatório goals:update. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
+        "responses": {
+          "401": {
+            "description": "Chave inválida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conta ou categoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chave de idempotência reutilizada com outro conteúdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "minLength": 1
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "multipleOf": 0.01,
+                    "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "amount",
+                  "date"
+                ]
+              },
+              "example": {
+                "id": 3,
+                "name": "Reserva",
+                "amount": 250,
+                "date": "2027-01-01"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contributions": {
+      "post": {
+        "summary": "Registrar aporte em meta",
+        "operationId": "contributions_create",
+        "description": "Escopo obrigatório contributions:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial.",
+        "responses": {
+          "401": {
+            "description": "Chave inválida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conta ou categoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chave de idempotência reutilizada com outro conteúdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "multipleOf": 0.01,
+                    "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "id",
+                  "amount",
+                  "date"
+                ]
+              },
+              "example": {
+                "id": 3,
+                "amount": 250,
+                "date": "2027-01-01"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences": {
+      "post": {
+        "summary": "Criar série mensal pendente",
+        "operationId": "recurrences_create",
+        "description": "Escopo obrigatório recurrences:create. UUID obrigatório. No modo Manual, aguarde decisão por até 24 h. Mesmo UUID e conteúdo devolvem o recibo inicial. Inteligente também exige aprovação. Autônomo processa diretamente.",
+        "responses": {
+          "401": {
+            "description": "Chave inválida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Conta ou categoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chave de idempotência reutilizada com outro conteúdo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "firstDue": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 120,
+                      "description": "Distribuição do resto em centavos nas primeiras parcelas. Em cartão, fechamento e vencimento determinam a primeira data."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite temporário de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Aguardando aprovação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "AWAITING_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "categoryId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "\\S"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 120,
+                    "description": "Distribuição do resto em centavos nas primeiras parcelas. Em cartão, fechamento e vencimento determinam a primeira data."
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "multipleOf": 0.01,
+                    "description": "BRL positivo, até 17 dígitos inteiros e duas casas decimais."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "INCOME",
+                      "EXPENSE"
+                    ]
+                  }
+                },
+                "required": [
+                  "accountId",
+                  "categoryId",
+                  "date",
+                  "description",
+                  "count",
+                  "amount",
+                  "type"
+                ]
+              },
+              "example": {
+                "accountId": 2,
+                "categoryId": 4,
+                "date": "2027-01-01",
+                "description": "Mensalidade",
+                "count": 6,
+                "amount": 250,
+                "type": "EXPENSE"
               }
             }
           }

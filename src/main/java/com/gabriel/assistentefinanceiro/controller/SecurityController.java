@@ -8,10 +8,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
+import com.gabriel.assistentefinanceiro.service.*;
+import com.gabriel.assistentefinanceiro.config.Quota;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.*;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -23,8 +24,10 @@ import org.springframework.web.bind.annotation.*;
 public class SecurityController {
     private final JdbcTemplate db;
     private final PasswordEncoder encoder;
-    private final ObjectProvider<MailSender> senders;
-    @Value("${FINORA_FROM:}") private String from;
+    private final Delivery delivery;
+    private final Statements statements;
+    private final Quota quota;
+    @Value("${FINORA_REQUIRE_VERIFIED:false}") private boolean required;
     private static final SecureRandom RANDOM=new SecureRandom();
     public record Email(@jakarta.validation.constraints.Email @NotBlank String email) {}
     public record Reset(@NotBlank String code,@NotBlank String password) {}
@@ -33,7 +36,7 @@ public class SecurityController {
 
     private void verifyPassword(long owner,String password){
         var hash=db.queryForObject("select senha from usuarios where id=? for update",String.class,owner);
-        if(password.getBytes(StandardCharsets.UTF_8).length>72 || !encoder.matches(password,hash))
+        if(password==null || password.getBytes(StandardCharsets.UTF_8).length>72 || !encoder.matches(password,hash))
             throw new Problem(403,"INVALID_PASSWORD","Senha incorreta.");
     }
     private void revoke(long owner) {
@@ -64,28 +67,69 @@ public class SecurityController {
     @GetMapping
     public Map<String,Object> state(@RequestAttribute Long owner){
         return Map.of("verified",db.queryForObject("select verificado from usuarios where id=?",Boolean.class,owner),
-                "mail",!from.isBlank() && senders.getIfAvailable()!=null,
+                "mail",delivery.available(),"required",required,
                 "sessions",db.queryForObject("select count(*) from web_sessions where usuario_id=? and expires_at>now()",Integer.class,owner));
     }
-    private MailSender sender(){
-        var sender=senders.getIfAvailable();
-        if(sender==null || from.isBlank()) throw new Problem(503,"MAIL_UNAVAILABLE","Envio de e-mail não configurado.");
-        return sender;
+    public record Preferences(@NotBlank @Pattern(regexp="MANUAL|SMART|AUTO") String mode,@NotNull Boolean enabled,Boolean consent,String password) {}
+    public enum Mode { MANUAL, SMART, AUTO }
+    public record Undo(@Positive long batchId,@NotBlank String password) {}
+    public record Address(@jakarta.validation.constraints.Email @NotBlank @Size(max=254) String email,@NotBlank String password) {}
+    @PostMapping("/muse")
+    public Map<String,Boolean> preferences(@RequestAttribute Long owner,@Valid @RequestBody Preferences request){
+        var old=db.queryForMap("select autonomia,muse_ativo from usuarios where id=? for update",owner);
+        if(request.enabled() && (!Boolean.TRUE.equals(old.get("muse_ativo")) ||
+                Mode.valueOf(request.mode()).ordinal()>Mode.valueOf((String)old.get("autonomia")).ordinal())){
+            verifyPassword(owner,request.password());
+            if(!Boolean.TRUE.equals(request.consent())) throw new Problem(400,"CONSENT_REQUIRED","Confirme o compartilhamento e o nível escolhido.");
+        }
+        String mode=request.enabled()?request.mode():"MANUAL";
+        db.update("update usuarios set autonomia=?,muse_ativo=? where id=?",mode,request.enabled(),owner);
+        db.update("insert into preferencias_muse(usuario_id,modo,ativo) values(?,?,?)",owner,mode,request.enabled());
+        if(!request.enabled()) db.update("update integration_keys set revoked_at=now() where usuario_id=? and revoked_at is null",owner);
+        db.update("insert into operacoes(usuario_id,acao,canal) values(?,?,'Finora')",owner,request.enabled()?"Autonomia "+mode:"Muse desativado");
+        return Map.of("ok",true);
     }
+    @PostMapping("/undo")
+    public Map<String,Boolean> undo(@RequestAttribute Long owner,@Valid @RequestBody Undo request){
+        verifyPassword(owner,request.password());
+        statements.undo(owner,request.batchId());
+        return Map.of("ok",true);
+    }
+    @PostMapping("/address")
+    public Map<String,Boolean> address(@RequestAttribute Long owner,@Valid @RequestBody Address request){
+        verifyPassword(owner,request.password());
+        String address=request.email().strip().toLowerCase(Locale.ROOT);
+        checkAvailable(address);
+        send(owner,address,"change");
+        return Map.of("ok",true);
+    }
+    private void checkAvailable(String address){
+        if(!db.queryForList("select id from usuarios where lower(email)=?",address).isEmpty())
+            throw new Problem(409,"UNAVAILABLE","Este endereço não está disponível.");
+    }
+    @PostMapping("/confirm-address")
+    public Map<String,Boolean> confirmAddress(@RequestAttribute Long owner,@RequestBody Map<String,String> body){
+        var codes=db.queryForList("delete from email_codes where usuario_id=? and motivo='change' and expira>now() and digest=? returning destino",
+                String.class,owner,Access.digest(Objects.toString(body.get("code"),"")));
+        if(codes.isEmpty())throw invalid();
+        String address=codes.getFirst();
+        checkAvailable(address);
+        db.update("update usuarios set email=?,verificado=true where id=?",address,owner);
+        revoke(owner);
+        db.update("insert into operacoes(usuario_id,acao,canal) values(?,'E-mail alterado','Finora')",owner);
+        return Map.of("ok",true);
+    }
+
     private void send(long owner,String email,String purpose){
-        var sender=sender();
+        if(!delivery.available()) throw delivery.unavailable();
+        quota.email("send",email);
         byte[] random=new byte[32]; RANDOM.nextBytes(random);
         String code=Base64.getUrlEncoder().withoutPadding().encodeToString(random);
         db.update("""
-            insert into email_codes values(?,?,?,now()+interval '15 minutes')
-            on conflict(usuario_id,motivo) do update set digest=excluded.digest,expira=excluded.expira
-            """,Access.digest(code),owner,purpose);
-        SimpleMailMessage msg=new SimpleMailMessage();
-        msg.setFrom(from); msg.setTo(email);
-        msg.setSubject("Finora · "+(purpose.equals("reset")?"Redefinir senha":"Verificar e-mail"));
-        msg.setText("Código pessoal válido por 15 minutos. Não compartilhe.\n"+code);
-        try { sender.send(msg); }
-        catch(MailException ex){ throw new Problem(503,"MAIL_UNAVAILABLE","Não foi possível enviar o e-mail."); }
+            insert into email_codes (digest,usuario_id,motivo,expira,destino) values(?,?,?,now()+interval '15 minutes',?)
+            on conflict(usuario_id,motivo) do update set digest=excluded.digest,expira=excluded.expira,destino=excluded.destino
+            """,Access.digest(code),owner,purpose,email);
+        delivery.send(email,purpose,code);
     }
     @PostMapping("/verify")
     public Map<String,Boolean> verify(@RequestAttribute Long owner,@RequestBody Map<String,String> body){
@@ -100,7 +144,8 @@ public class SecurityController {
     }
     @PostMapping("/forgot")
     public Map<String,Boolean> forgot(@Valid @RequestBody Email request){
-        sender();
+        if(!delivery.available())throw delivery.unavailable();
+        quota.email("forgot",request.email());
         String email=request.email().strip().toLowerCase(Locale.ROOT);
         var ids=db.queryForList("select id from usuarios where email=? and verificado",Long.class,email);
         if(!ids.isEmpty())send(ids.getFirst(),email,"reset");

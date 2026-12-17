@@ -43,7 +43,7 @@ public class MuseKeysController {
             "cards:create",
             "cards:update",
             "invoices:pay",
-            "imports:create");
+            "imports:create","goals:create","goals:update","contributions:create","budgets:update","recurrences:create");
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate db;
     private final UsuarioService users;
@@ -71,6 +71,8 @@ public class MuseKeysController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,String> issue(@RequestAttribute Long owner, @Valid @RequestBody Request request) {
+        if (!db.queryForObject("select muse_ativo from usuarios where id=?",Boolean.class,owner))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (!ALLOWED.containsAll(request.scopes())) throw new IllegalArgumentException("Permissão inválida");
         if (request.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
                 || !encoder.matches(request.password(), users.buscarPorId(owner).getSenha())) {

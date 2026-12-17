@@ -361,4 +361,70 @@ class MuseTests {
         mvc.perform(del.content("{\"password\":\"test-only\",\"confirmation\":\"EXCLUIR MINHA CONTA\"}")).andExpect(status().isOk());
         assertEquals(0,db.queryForObject("select count(*) from usuarios where id=?",Integer.class,owner));
     }
+
+    @Test
+    void addressAndVerificationRequireValidCodeAndOwnership() throws Exception {
+        String code=UUID.randomUUID().toString();
+        db.update("insert into email_codes(digest,usuario_id,motivo,expira) values (?,?,'verify',now()-interval '1 minute')",Access.digest(code),owner);
+        var verify=post("/security/verify").header("Authorization",bearer).contentType("application/json").content("{\"code\":\""+code+"\"}");
+        mvc.perform(verify).andExpect(status().isBadRequest());
+        db.update("update email_codes set expira=now()+interval '2 minutes' where usuario_id=?",owner);
+        mvc.perform(verify).andExpect(status().isOk());
+        mvc.perform(verify).andExpect(status().isBadRequest());
+        assertTrue(db.queryForObject("select verificado from usuarios where id=?",Boolean.class,owner));
+        String destination=UUID.randomUUID()+"@example.invalid";
+        String next=UUID.randomUUID().toString();
+        db.update("insert into email_codes values (?,?,'change',now()+interval '1 minute',?)",Access.digest(next),owner,destination);
+        var confirm=post("/security/confirm-address").header("Authorization",bearer).contentType("application/json")
+                .content("{\"code\":\""+next+"\"}");
+        mvc.perform(confirm).andExpect(status().isOk());
+        assertEquals(destination,db.queryForObject("select email from usuarios where id=?",String.class,owner));
+        mvc.perform(confirm).andExpect(status().isUnauthorized());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void autonomyDoesNotEscalateScopesOrExposeAnotherUsersBatch() throws Exception {
+        String auto="{\"mode\":\"AUTO\",\"enabled\":true,\"password\":\"test-only\",\"consent\":true}";
+        mvc.perform(post("/security/muse").header("X-API-Key",key).contentType("application/json").content(auto))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/security/muse").header("Authorization",bearer).contentType("application/json").content(auto))
+                .andExpect(status().isOk());
+        mvc.perform(post(BASE+"/imports").header("X-API-Key",key).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content("{}")).andExpect(status().isForbidden());
+        long first=owner;
+        long category=db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        String payload="""
+                {"items":[{"accountName":"Principal","categoryId":%d,"date":"2027-03-01","description":"Mercado",
+                "type":"EXPENSE","amount":15.25,"source":"CSV"}]}
+                """.formatted(category);
+        long id=command("imports",payload,200).get("batchId").asLong();
+        key=UUID.randomUUID().toString();
+        setup();
+        mvc.perform(post("/security/undo").header("Authorization",bearer).contentType("application/json")
+            .content("{\"batchId\":"+id+",\"password\":\"test-only\"}")).andExpect(status().isConflict());
+        mvc.perform(get("/finora/activity").header("Authorization",bearer)).andExpect(jsonPath("$.length()").value(0));
+        assertEquals(1,db.queryForObject("select count(*) from lancamentos where usuario_id=?",Integer.class,first));
+        assertEquals(1,command("imports",payload,200).get("inconsistent").asInt());
+        mvc.perform(post("/security/muse").header("Authorization",bearer).contentType("application/json")
+            .content("{\"mode\":\"MANUAL\",\"enabled\":false}")).andExpect(status().isOk());
+        mvc.perform(get(BASE+"/balance").header("X-API-Key",key)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void requestExpiryAndManualPatch() throws Exception {
+        long cat=db.queryForObject("select min(id) from categorias where usuario_id=?",Long.class,owner);
+        long id=json.readTree(send("""
+            {"type":"EXPENSE","amount":10,"categoryId":%d,"description":"Original","status":"PAID"}
+            """.formatted(cat),UUID.randomUUID().toString(),201)).get("id").asLong();
+        db.update("update usuarios set autonomia='MANUAL' where id=?",owner);
+        db.update("update integration_keys set scopes=array['transactions:update'] where usuario_id=?",owner);
+        var response=mvc.perform(patch(BASE+"/transactions/"+id).header("X-API-Key",key).contentType("application/json")
+            .content("{\"amount\":12.34}")).andExpect(status().isAccepted()).andReturn().getResponse();
+        long ticket=json.readTree(response.getContentAsString()).get("requestId").asLong();
+        assertEquals("10.00",db.queryForObject("select valor::text from lancamentos where id=?",String.class,id));
+        db.update("update solicitacoes set criada=now()-interval '25 hours' where id=?",ticket);
+        command("approve","{\"id\":"+ticket+"}",409);
+        assertEquals("10.00",db.queryForObject("select valor::text from lancamentos where id=?",String.class,id));
+    }
 }

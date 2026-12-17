@@ -40,7 +40,7 @@ public class FinanceViews {
         Map.entry("contributions","select a.meta_id,a.valor,a.data::text data from aportes a join metas m on m.id=a.meta_id where m.usuario_id=? order by a.data"),
         Map.entry("budgets","select categoria_id,mes::text mes,valor from orcamentos where usuario_id=?"),
         Map.entry("audit","select acao,canal,instante::text instante,recurso from operacoes where usuario_id=? order by id desc limit 100"),
-        Map.entry("requests","select id,acao,dados::text dados from solicitacoes where usuario_id=? and decisao is null and criada>now()-interval '24 hours'"),
+        Map.entry("requests","select id,acao,criada::text criada,dados::text dados from solicitacoes where usuario_id=? and decisao is null and criada>now()-interval '24 hours'"),
         Map.entry("summary","select to_char(data,'YYYY-MM') mes,tipo,coalesce(pendente,false) pendente,sum(valor) total from lancamentos where usuario_id=? group by 1,2,3 order by 1 desc")
     );
     public Object view(long owner,String key) {
@@ -52,6 +52,33 @@ public class FinanceViews {
         for(String name:QUERIES.keySet()) if(!Set.of("installments","due","summary").contains(name))
             data.put(name,view(owner,name));
         data.put("balance",muse.balance(owner));
+        data.put("preferences",db.queryForMap("select autonomia,muse_ativo,verificado from usuarios where id=?",owner));
+        data.put("issues",db.queryForObject("select count(*) from solicitacoes where usuario_id=? and desfeita is null and resultado->>'status'='NEEDS_CLARIFICATION' and resolvida>now()-interval '24 hours'",Integer.class,owner));
+        return data;
+    }
+
+    public Object activities(long owner,int page,String term,String status) {
+        if(page<0 || page>100000 || term.length()>100) throw new MuseService.Problem(400,"INVALID_FILTER","Filtro inválido.");
+        return db.queryForList("""
+            with activities as (
+             select id,acao,canal,to_char(criada at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') instante,automatica, dados::text dados, revisao::text revisao,
+                anterior::text anterior, posterior::text posterior,resultado::text resultado,
+                case when desfeita is not null then 'Desfeita' when decisao=false then 'Rejeitada'
+                  when resultado->>'status'='NEEDS_CLARIFICATION' then 'Revisar'
+                  when decisao then 'Concluída' when criada<=now()-interval '24 hours' then 'Expirada'
+                  else 'Pendente' end as estado
+             from solicitacoes where usuario_id=?)
+            select *,count(*) over() as quantidade from activities
+            where (?='' or estado=?) and position(lower(?) in lower(concat(id,' ',acao,' ',dados,' ',revisao)))>0
+            order by (estado='Pendente') desc,id desc limit 8 offset ?
+            """,owner,status,status,term,page*8);
+    }
+    public Object export(long u) {
+        var data=all(u);
+        data.put("keyHistory",db.queryForList("select public_id,scopes::text,created_at,last_used_at,revoked_at from integration_keys where usuario_id=?",u));
+        data.put("activities",db.queryForList("select id,acao,dados::text,revisao::text,anterior::text,posterior::text,resultado::text,decisao,criada,resolvida,canal,desfeita from solicitacoes where usuario_id=?",u));
+        data.put("audit",db.queryForList("select acao,canal,instante,recurso from operacoes where usuario_id=?",u));
+        data.put("consent",db.queryForList("select modo,ativo,instante from preferencias_muse where usuario_id=?",u));
         return data;
     }
 }

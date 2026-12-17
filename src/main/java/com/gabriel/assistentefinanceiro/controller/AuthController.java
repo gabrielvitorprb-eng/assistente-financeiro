@@ -20,7 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
 
+    @org.springframework.beans.factory.annotation.Value("${FINORA_REQUIRE_VERIFIED:false}") private boolean strict;
     private final Access access;
+    private final com.gabriel.assistentefinanceiro.config.Quota quota;
 
     public record Session(UsuarioResponse user, String token) {}
 
@@ -39,11 +41,14 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public Session registrar(@Valid @RequestBody UsuarioRegistroRequest request) {
+        if(strict && request.senha().length()<10) throw new IllegalArgumentException("Use pelo menos 10 caracteres.");
+        quota.email("register",request.email());
         return start(usuarioService.registrarUsuario(request));
     }
 
     @PostMapping("/login")
     public Session login(@Valid @RequestBody AuthRequest request) {
+        quota.email("login",request.email());
         return start(usuarioService.login(request));
     }
 }

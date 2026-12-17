@@ -62,38 +62,125 @@ public class Finance {
     private long insert(String sql,Object... values) {
         return db.queryForObject(sql+" returning id",Long.class,values);
     }
+    private final Statements statements;
+    private static final Set<String> RISK=Set.of("imports","invoice-pay","installments","series-update","recurrences");
+    private static final Set<String> SESSION_ONLY=Set.of("approve","reject","batch","archive-account","archive-category");
+
+    public Object reply(Object result,int normal){
+        boolean pending="AWAITING_CONFIRMATION".equals(json.valueToTree(result).path("status").asString(""));
+        return org.springframework.http.ResponseEntity.status(pending?202:normal).body(result);
+    }
+
+    public Object createTransaction(long u, UUID key,MuseService.Creation request){
+        var body=json.valueToTree(request);
+        return reply(dispatch(u,"entry",body,key,true,Access.digest(json.writeValueAsString(request))),201);
+    }
+    public Object patchTransaction(long u,long id,byte[] raw,UUID key){
+        var change=TransactionPatch.parse(raw);
+        check(id>0);
+        var body=json.createObjectNode().put("id",id);
+        body.set("changes",json.readTree(raw));
+        return reply(dispatch(u,"patch",body,key==null?UUID.randomUUID():key,true,
+                Access.digest("PATCH/"+id+"/"+json.writeValueAsString(change))),200);
+    }
+
     public Object run(long u,String action,JsonNode body,UUID key,boolean external) {
+        check(external?!SESSION_ONLY.contains(action):!Set.of("entry","patch","delete").contains(action));
+        return dispatch(u,action,body,key,external,Access.digest(action+"/"+external+"/"+body));
+    }
+    private Object dispatch(long u,String action,JsonNode body,UUID key,boolean external,String fingerprint){
         check(body!=null && body.isObject() && key!=null);
-        db.queryForObject("select id from usuarios where id=? for update",Long.class,u);
-        var fingerprint=Access.digest(action+"/"+external+"/"+body);
+        var user=db.queryForMap("select autonomia,muse_ativo from usuarios where id=? for update",u);
+        if(external && !Boolean.TRUE.equals(user.get("muse_ativo"))) throw new Problem(403,"DISABLED","Muse desativado.");
+        String mode=(String)user.get("autonomia");
         var saved=db.queryForList("select fingerprint,response_json from integration_receipts where usuario_id=? and idem_key=?",u,key);
         if(!saved.isEmpty()) {
             if(!saved.getFirst().get("fingerprint").equals(fingerprint))
                 throw new Problem(409,"IDEMPOTENCY_CONFLICT","UUID já utilizado.");
             return json.readTree((String)saved.getFirst().get("response_json"));
         }
+        if(external && action.equals("patch") && db.queryForList(
+                "select id from lancamentos where usuario_id=? and id=?",u,new Fields(body).id("id")).isEmpty())
+            throw new Problem(404,"TRANSACTION_NOT_FOUND","Lançamento não encontrado.");
+        if(action.equals("imports")) check(body.path("items").isArray() && body.path("items").size()>0 && body.path("items").size()<=200);
+        boolean pending=external && (action.equals("delete") || "MANUAL".equals(mode)
+            || ("SMART".equals(mode) && (RISK.contains(action) ||
+                (action.equals("transfers") && new Fields(body).money("amount").compareTo(BigDecimal.valueOf(1000))>0))));
         Object result;
-        if(external && Set.of("imports","delete","invoice-pay","installments","series-update").contains(action)) {
-            long request=insert("insert into solicitacoes(usuario_id,acao,dados) values(?,?,?::jsonb)",u,action,body.toString());
-            result=Map.of("requestId",request,"status","AWAITING_CONFIRMATION");
-        } else result=execute(u,action,new Fields(body));
-        db.update("insert into operacoes(usuario_id,acao,canal) values(?,?,?)",u,action,external?"Muse":"Finora");
+        Long request=null;
+        if(external || action.equals("imports")){
+            request=insert("insert into solicitacoes(usuario_id,acao,dados,automatica,canal) values(?,?,?::jsonb,?,?)",
+                    u,action,json.writeValueAsString(body),external && !pending,external?"Muse":"Finora");
+            if(pending) result=Map.of("requestId",request,"status","AWAITING_CONFIRMATION");
+            else result=complete(u,request,action,body,!external);
+        }else result=execute(u,action,new Fields(body));
+        db.update("insert into operacoes(usuario_id,acao,canal,recurso) values(?,?,?,?)",u,action,external?"Muse":"Finora",request);
         db.update("insert into integration_receipts values(?,?,?,?)",u,key,fingerprint,json.writeValueAsString(result));
+        return result;
+    }
+
+    private String snapshot(long u,String action,JsonNode body){
+        String table=switch(action){
+            case "delete","patch","series-update","invoice-pay" -> "lancamentos";
+            case "category-update" -> "categorias";
+            case "card-update" -> "cartoes_credito";
+            case "goal-update" -> "metas";
+            case "budgets" -> "orcamentos";
+            default -> null;
+        };
+        if(table==null) return null;
+        var f=new Fields(body);
+        if(action.equals("invoice-pay"))
+            return db.queryForObject("""
+                select jsonb_agg(to_jsonb(t) order by t.id)::text from lancamentos t join series_financeiras s
+                on s.id=t.serie_id where t.usuario_id=? and s.cartao_id=? and date_trunc('month',t.data)=date_trunc('month',?::date)
+                """,String.class,u,f.id("cardId"),f.date("date"));
+        if(action.equals("budgets"))
+            return db.queryForObject("select jsonb_agg(to_jsonb(t))::text from orcamentos t where usuario_id=? and categoria_id=? and mes=?",
+                    String.class,u,f.id("categoryId"),f.date("date").withDayOfMonth(1));
+        String field=action.equals("series-update")?"serie_id":"id";
+        return db.queryForObject("select jsonb_agg(to_jsonb(t) order by id)::text from "+table+
+                " t where usuario_id=? and "+field+"=?",String.class,u,f.id("id"));
+    }
+
+    private Object complete(long u,long request,String action,JsonNode body,boolean direct){
+        var before=snapshot(u,action,body);
+        Object result=action.equals("imports")?statements.apply(u,request,body,direct):
+                execute(u,action,new Fields(body));
+        db.update("""
+            update solicitacoes set decisao=true,resolvida=now(),resultado=?::jsonb,anterior=?::jsonb,posterior=?::jsonb
+            where id=? and usuario_id=?
+            """,json.writeValueAsString(result),before,snapshot(u,action,body),request,u);
         return result;
     }
 
     private Object execute(long u,String action,Fields f) {
         var b=f.body();
         switch(action) {
+            case "entry" -> {return muse.create(u,UUID.randomUUID(),json.treeToValue(b,MuseService.Creation.class));}
+            case "patch" -> {return muse.patch(u,f.id("id"),TransactionPatch.parse(json.writeValueAsBytes(b.path("changes"))),null);}
+            case "goal-update" -> {
+                owned(u,"metas",f.id("id"));
+                db.update("update metas set nome=?,alvo=?,prazo=? where usuario_id=? and id=?",f.text("name",120),
+                    f.money("amount"),f.date("date"),u,f.id("id"));
+            }
             case "approve","reject" -> {
                 var rows=db.queryForList("""
-                    update solicitacoes set decisao=? where id=? and usuario_id=? and decisao is null
+                    update solicitacoes set decisao=?,resolvida=now() where id=? and usuario_id=? and decisao is null
                     and criada>now()-interval '24 hours' returning acao,dados::text as payload
                     """,action.equals("approve"),f.id("id"),u);
                 if(rows.isEmpty()) throw new Problem(409,"REQUEST_CLOSED","Pedido encerrado.");
                 if(action.equals("approve")) {
                     var row=rows.getFirst();
-                    return execute(u,(String)row.get("acao"),new Fields(json.readTree((String)row.get("payload"))));
+                    String operation=(String)row.get("acao");
+                    var payload=json.readTree((String)row.get("payload"));
+                    if(b.has("items")){
+                        check(operation.equals("imports") && b.get("items").isArray() && b.get("items").size()>0 &&
+                                b.get("items").size()<=payload.path("items").size());
+                        db.update("update solicitacoes set revisao=?::jsonb where usuario_id=? and id=?",b.toString(),u,f.id("id"));
+                        payload=b;
+                    }
+                    return complete(u,f.id("id"),operation,payload,false);
                 }
             }
             case "accounts" -> {
@@ -188,12 +275,6 @@ public class Finance {
                 owned(u,"lancamentos",f.id("id"));
                 db.update("delete from lancamentos where usuario_id=? and id=?",u,f.id("id"));
             }
-            case "imports" -> {
-                var items=b.path("items");
-                check(items.isArray() && items.size()>0 && items.size()<=200);
-                for(var item:items) importOne(u,new Fields(item));
-                return Map.of("count",items.size());
-            }
             case "batch" -> {
                 var ids=b.path("ids");
                 check(ids.isArray() && ids.size()>0 && ids.size()<=200 && b.path("pending").isBoolean());
@@ -244,20 +325,5 @@ public class Finance {
                 Schedule.day(YearMonth.from(first).plusMonths(i),day),type.equals("INCOME")?"ENTRADA":"SAIDA",
                 card==null?"OUTRO":"CREDITO",series,i+1);
         return Map.of("id",series,"firstDue",first,"count",n);
-    }
-
-    private void importOne(long u,Fields f) {
-        String origin=f.text("source",16), type=f.text("type",10);
-        check(Set.of("OFX","CSV","MUSE").contains(origin) && Set.of("INCOME","EXPENSE").contains(type));
-        long account=f.id("accountId"),category=f.id("categoryId");
-        owned(u,"contas_bancarias",account); owned(u,"categorias",category);
-        String bank=f.body().has("reference")?f.text("reference",160):null;
-        if(bank!=null && !db.queryForList("select id from lancamentos where usuario_id=? and conta_id=? and origem=? and banco_ref=?",u,account,origin,bank).isEmpty())
-            throw new Problem(409,"DUPLICATE_REFERENCE","Identificador bancário já importado.");
-        db.update("""
-            insert into lancamentos(usuario_id,conta_id,categoria_id,descricao,valor,data,tipo,forma_pagamento,pendente,origem,banco_ref)
-            values(?,?,?,?,?,?,?,'OUTRO',false,?,?)
-            """,u,account,category,f.text("description",255),f.money("amount"),f.date("date"),
-                type.equals("INCOME")?"ENTRADA":"SAIDA",origin,bank);
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
     @ExceptionHandler(com.gabriel.assistentefinanceiro.service.MuseService.Problem.class)
     ResponseEntity<?> problem(com.gabriel.assistentefinanceiro.service.MuseService.Problem e) {
+        if(e.status==429) return ResponseEntity.status(429).header("Retry-After","60").body(java.util.Map.of("code",e.code,"message",e.getMessage()));
         return ResponseEntity.status(e.status).body(java.util.Map.of("code",e.code,"message",e.getMessage()));
     }
 

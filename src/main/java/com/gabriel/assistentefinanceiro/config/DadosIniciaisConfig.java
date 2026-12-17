@@ -30,8 +30,8 @@ public class DadosIniciaisConfig {
                 criptografarSenhasLegadas(usuarioRepository, passwordEncoder);
             }
             migration.apply();
-            new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
-                    new org.springframework.core.io.ClassPathResource("V3__finance.sql")).execute(jdbcTemplate.getDataSource());
+            migration.applyScript("V3__finance.sql");
+            migration.applyScript("V4__muse.sql");
             if (legacy) {
                 usuarioRepository.findAll().forEach(usuarioService::criarCategoriasPadrao);
             }

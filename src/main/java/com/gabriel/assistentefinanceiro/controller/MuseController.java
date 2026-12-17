@@ -50,18 +50,17 @@ public class MuseController {
     }
 
     @PostMapping("/transactions")
-    @ResponseStatus(HttpStatus.CREATED)
     @Scope("transactions:create")
-    public Entry create(@RequestAttribute Long owner, @RequestHeader("Idempotency-Key") UUID key,
+    public Object create(@RequestAttribute Long owner, @RequestHeader("Idempotency-Key") UUID key,
             @Valid @RequestBody Creation request) {
-        return muse.create(owner, key, request);
+        return finance.createTransaction(owner,key,request);
     }
 
     @PatchMapping(value="/transactions/{id}", consumes="application/json")
     @Scope("transactions:update")
-    public Entry update(@RequestAttribute Long owner, @PathVariable long id,
+    public Object update(@RequestAttribute Long owner, @PathVariable long id,
             @RequestHeader(value="Idempotency-Key",required=false) UUID key, @RequestBody byte[] body) {
-        return muse.patch(owner,id,com.gabriel.assistentefinanceiro.service.TransactionPatch.parse(body),key);
+        return finance.patchTransaction(owner,id,body,key);
     }
 
     @ExceptionHandler(Problem.class)
@@ -131,89 +130,113 @@ public class MuseController {
 
     @PostMapping("/accounts")
     @Scope("accounts:create")
-    @ResponseStatus(HttpStatus.CREATED)
     public Object accounts(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"accounts",body,key,true);
+        return finance.reply(finance.run(owner,"accounts",body,key,true),201);
     }
 
     @PostMapping("/categories")
     @Scope("categories:create")
-    @ResponseStatus(HttpStatus.CREATED)
     public Object categories(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"categories",body,key,true);
+        return finance.reply(finance.run(owner,"categories",body,key,true),201);
     }
 
     @PostMapping("/categories/update")
     @Scope("categories:update")
-    @ResponseStatus(HttpStatus.CREATED)
     public Object categoryupdate(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"category-update",body,key,true);
+        return finance.reply(finance.run(owner,"category-update",body,key,true),201);
     }
 
     @PostMapping("/transactions/delete-request")
     @Scope("transactions:delete")
-    @ResponseStatus(HttpStatus.ACCEPTED)
     public Object delete(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"delete",body,key,true);
+        return finance.reply(finance.run(owner,"delete",body,key,true),201);
     }
 
     @PostMapping("/installments")
     @Scope("installments:create")
-    @ResponseStatus(HttpStatus.ACCEPTED)
     public Object installments(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"installments",body,key,true);
+        return finance.reply(finance.run(owner,"installments",body,key,true),201);
     }
 
     @PostMapping("/installments/update")
     @Scope("installments:update")
-    @ResponseStatus(HttpStatus.ACCEPTED)
     public Object seriesupdate(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"series-update",body,key,true);
+        return finance.reply(finance.run(owner,"series-update",body,key,true),201);
     }
 
     @PostMapping("/transfers")
     @Scope("transfers:create")
-    @ResponseStatus(HttpStatus.CREATED)
     public Object transfers(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"transfers",body,key,true);
+        return finance.reply(finance.run(owner,"transfers",body,key,true),201);
     }
 
     @PostMapping("/cards")
     @Scope("cards:create")
-    @ResponseStatus(HttpStatus.CREATED)
     public Object cards(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"cards",body,key,true);
+        return finance.reply(finance.run(owner,"cards",body,key,true),201);
     }
 
     @PostMapping("/cards/update")
     @Scope("cards:update")
-    @ResponseStatus(HttpStatus.CREATED)
     public Object cardupdate(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"card-update",body,key,true);
+        return finance.reply(finance.run(owner,"card-update",body,key,true),201);
     }
 
     @PostMapping("/invoices/pay")
     @Scope("invoices:pay")
-    @ResponseStatus(HttpStatus.ACCEPTED)
     public Object invoicepay(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"invoice-pay",body,key,true);
+        return finance.reply(finance.run(owner,"invoice-pay",body,key,true),201);
     }
 
     @PostMapping("/imports")
     @Scope("imports:create")
-    @ResponseStatus(HttpStatus.ACCEPTED)
     public Object imports(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
             @RequestBody tools.jackson.databind.JsonNode body) {
-        return finance.run(owner,"imports",body,key,true);
+        return finance.reply(finance.run(owner,"imports",body,key,true),201);
+    }
+
+    @PostMapping("/goals")
+    @Scope("goals:create")
+    public Object goals(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        return finance.reply(finance.run(owner,"goals",body,key,true),201);
+    }
+
+    @PostMapping("/goals/update")
+    @Scope("goals:update")
+    public Object goalsupdate(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        return finance.reply(finance.run(owner,"goal-update",body,key,true),201);
+    }
+
+    @PostMapping("/contributions")
+    @Scope("contributions:create")
+    public Object contributions(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        return finance.reply(finance.run(owner,"contributions",body,key,true),201);
+    }
+
+    @PostMapping("/budgets")
+    @Scope("budgets:update")
+    public Object budgets(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        return finance.reply(finance.run(owner,"budgets",body,key,true),201);
+    }
+
+    @PostMapping("/recurrences")
+    @Scope("recurrences:create")
+    public Object recurrences(@RequestAttribute Long owner,@RequestHeader("Idempotency-Key") UUID key,
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        return finance.reply(finance.run(owner,"recurrences",body,key,true),201);
     }
 }

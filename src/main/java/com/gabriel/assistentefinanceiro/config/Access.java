@@ -19,6 +19,9 @@ import org.springframework.web.servlet.config.annotation.*;
 public class Access implements HandlerInterceptor, WebMvcConfigurer {
     private final JdbcTemplate db;
     private final RequestLimits limits;
+    private final Quota quota;
+    @org.springframework.beans.factory.annotation.Value("${FINORA_REQUIRE_VERIFIED:false}") private boolean verified;
+    @org.springframework.beans.factory.annotation.Value("${FINORA_REGISTRATION:true}") private boolean registration;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Override
@@ -64,13 +67,10 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
         boolean auth=controller==AuthController.class && Set.of("login","registrar").contains(name);
         boolean recovery=controller==SecurityController.class && Set.of("reset","forgot").contains(name);
         boolean sensitive=controller==SecurityController.class || auth || (controller==MuseKeysController.class && name.equals("issue"));
-        if (!limits.allow(req.getRemoteAddr()+":"+(sensitive?name:"api"),sensitive?24:400,System.currentTimeMillis())) {
-            res.setStatus(429);
-            res.setHeader("Retry-After","60");
-            res.setContentType("application/json");
-            res.getWriter().write("{\"code\":\"RATE_LIMITED\",\"message\":\"Aguarde um minuto.\"}");
-            return false;
-        }
+        if(!registration && auth && name.equals("registrar")) return deny(res,403);
+        String bucket=quota.client(req)+":"+(sensitive?name:"api");
+        if(!limits.allow(bucket,sensitive?60:650,System.currentTimeMillis()) ||
+                !quota.allow("ip/"+bucket,sensitive?30:500)) return limited(res);
         if (auth || recovery) return true;
         List<Long> owners;
         if (controller == MuseController.class) {
@@ -78,7 +78,7 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
             if (permission == null) return deny(res, 403);
             String scope = permission.value();
             String key = req.getHeader("X-API-Key");
-            if (key == null || key.isBlank() || Collections.list(req.getHeaders("X-API-Key")).size() != 1) return deny(res, 401);
+            if (key == null || key.length()>256 || key.isBlank() || Collections.list(req.getHeaders("X-API-Key")).size() != 1) return deny(res, 401);
             owners = db.queryForList("""
                     update integration_keys set last_used_at=now()
                     where digest=? and revoked_at is null and ? = any(scopes)
@@ -95,11 +95,29 @@ public class Access implements HandlerInterceptor, WebMvcConfigurer {
                     Long.class, digest(header.substring(7)));
         }
         if (owners.isEmpty()) return deny(res, 401);
-        if(controller==MuseController.class || controller==MuseKeysController.class || controller==LancamentoController.class)
+        long user=owners.getFirst();
+        if(controller==MuseController.class && !db.queryForObject("select muse_ativo from usuarios where id=?",Boolean.class,user))
+            return deny(res,403);
+        boolean verification=controller==SecurityController.class && Set.of("state","verify","remove","sessions","password").contains(name);
+        if(verified && !verification && controller!=AuthController.class &&
+                !db.queryForObject("select verificado from usuarios where id=?",Boolean.class,user)) return deny(res,403);
+        String credential=controller==MuseController.class?req.getHeader("X-API-Key"):req.getHeader("Authorization");
+        String suffix=sensitive?name:"api";
+        if(!quota.allow("user/"+user+"/"+suffix,sensitive?12:320) ||
+            !quota.allow("credential/"+suffix+"/"+credential,sensitive?10:240)) return limited(res);
+        if(controller==MuseController.class || controller==MuseKeysController.class && !"list".equals(name) || controller==LancamentoController.class)
             db.update("insert into operacoes(usuario_id,acao,canal) values(?,?,?)", owners.getFirst(),
                     "requisição: "+name,controller==MuseController.class?"Muse":"Finora");
         req.setAttribute("owner", owners.getFirst());
         return true;
+    }
+
+    private boolean limited(HttpServletResponse res) throws java.io.IOException {
+        res.setStatus(429);
+        res.setHeader("Retry-After","60");
+        res.setContentType("application/json");
+        res.getWriter().write("{\"code\":\"RATE_LIMITED\",\"message\":\"Aguarde um minuto.\"}");
+        return false;
     }
 
     private boolean deny(HttpServletResponse res, int status) throws java.io.IOException {

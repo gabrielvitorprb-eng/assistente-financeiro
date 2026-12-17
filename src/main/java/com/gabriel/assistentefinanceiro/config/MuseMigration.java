@@ -12,10 +12,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class MuseMigration {
     private final JdbcTemplate jdbcTemplate;
 
+    public void applyScript(String file) {
+        jdbcTemplate.execute("create table if not exists finora_schema(arquivo text primary key, sha256 text not null, aplicada timestamptz default now())");
+        var resource=new ClassPathResource(file);
+        try {
+            String hash=Access.digest(resource.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+            var previous=jdbcTemplate.queryForList("select sha256 from finora_schema where arquivo=?",String.class,file);
+            if(!previous.isEmpty()){
+                if(!previous.getFirst().equals(hash)) throw new IllegalStateException("Migração alterada: "+file);
+                return;
+            }
+            new ResourceDatabasePopulator(resource).execute(jdbcTemplate.getDataSource());
+            jdbcTemplate.update("insert into finora_schema(arquivo,sha256) values(?,?)",file,hash);
+        } catch(java.io.IOException e){throw new IllegalStateException("Migração indisponível",e);}
+    }
+
     @Transactional
     public void apply() {
-        new ResourceDatabasePopulator(
-                new ClassPathResource("muse.sql"), new ClassPathResource("V2__patch.sql")).execute(jdbcTemplate.getDataSource());
+        applyScript("muse.sql");
+        applyScript("V2__patch.sql");
         if (!Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
                 select exists(select from pg_constraint where conrelid='lancamentos'::regclass
                 and conname='fk_conta_usuario')
