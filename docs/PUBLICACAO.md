@@ -40,10 +40,40 @@ Use o mesmo commit revisado no frontend e no backend. O login mudou e versões a
 - Confirme CORS, logout, isolamento entre dois usuários e conferência dos valores anteriores. Só publique a revisão aprovada após essas verificações. Nenhuma etapa exige divulgar uma chave no chat.
 - Se a migração falhar, suspenda escritas, verifique os logs e a reversão da transação. Não exclua tabelas ou colunas novas. Se a versão apresentar falhas após o commit do banco, mantenha o acesso em manutenção, preserve os novos lançamentos e use o ponto de recuperação em outra branch para reconciliar alterações. Uma versão antiga sem autenticação não deve voltar a ficar exposta. Reative o serviço apenas com backend protegido e frontend compatível.
 
-## Segurança da versão 2
+## Preparação da revisão 2.1
 
-Use um projeto de homologação vazio e a branch feature/finora-v2 com implantação manual. Faça backup antes da migração. O projeto existente e os lançamentos reais não são destino desses scripts. Cadastre FRONTEND_URL com a origem exata da prévia. No Vite use a URL HTTPS do backend sem barra final. A instalação depende de HTTPS e um navegador compatível.
+A aplicação existente na nuvem contém registros que devem ser preservados. Não usar a prévia compartilhada para testes de gravação. A revisão exige implantação coordenada. O backend executa migrações ao iniciar, inclusive em um deploy do Render. Não executar esse deploy no banco atual sem autorização, janela e backup restaurável.
 
-Sem SMTP a verificação e a recuperação retornam 503. Para ativá-las use somente uma conta autorizada sem custo, configure SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD, SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH e FINORA_FROM como variáveis privadas no serviço. STARTTLS é obrigatório. Confirme se o provedor gratuito permite SMTP de saída. Nunca grave as credenciais no Git ou Vite. O cadastro permite testes sem verificação. A recuperação exige e-mail previamente verificado. A troca de e-mail está bloqueada até implementar reverificação. Códigos são de uso único e expiram em 15 minutos. Trocas de senha revogam chaves e sessões.
+### Configuração do candidato
 
-Não abrir ao público antes de validar SMTP e a entrega, exigir verificação, revisar a privacidade, concluir análise de retenção e confirmar limitação por cliente no proxy. O limitador em memória usa o IP observado pelo servidor, 24 chamadas por minuto por método sensível e 400 para as demais. Reiniciar ou escalar reinicia contadores. Um proxy pode agrupar usuários sob o mesmo IP. Não confie em cabeçalhos de IP enviados pelo cliente.
+| Configuração | Valor ou procedimento |
+|---|---|
+| SPRING_PROFILES_ACTIVE | `production` somente no ambiente definitivo aprovado. Para ensaiar a configuração use a mesma variável apontando para banco sintético. |
+| SPRING_JPA_HIBERNATE_DDL_AUTO | `none` com schema inicializado. Não usar atualização automática em base com histórico real. |
+| FINORA_REGISTRATION | `false` no perfil production. Isso fecha novos cadastros. Só abrir após validação dos controles de abuso e e-mail. |
+| FINORA_REQUIRE_VERIFIED | `true` no perfil production. Testar usuários antigos antes para evitar bloqueio de acesso. |
+| FINORA_TRUSTED_PROXIES | IPs exatos dos proxies diretamente controlados e comprovados, separados por vírgula, sem espaços. Deixar vazio até verificar a cadeia e a política de substituição de cabeçalhos do provedor. |
+| FRONTEND_URL | Endereço HTTPS exato do cliente permitido pelo CORS. |
+| VITE_API_URL | Origem HTTPS do Render. Atualizar também connect-src de frontend/vercel.json com a origem do ambiente correspondente, removendo a origem de laboratório ao publicar. |
+| VITE_PRIVACY_CONTACT | Canal público que o controlador autorizou. Não inserir segredos em nenhuma variável VITE. |
+| FINORA_FROM e BREVO_API_KEY | Remetente verificado e chave de API transacional com acesso mínimo no ambiente privado do backend. Nunca adicionar ao Git ou a pedidos de suporte. |
+
+O tráfego do navegador vai diretamente ao Render. Vercel serve arquivos estáticos. Cabeçalhos encaminhados só são considerados se o IP da conexão estiver autorizado. O backend percorre a cadeia da direita para a esquerda. O limite local por IP atua antes da cota compartilhada em PostgreSQL. Por minuto, o limite compartilhado é de 500 chamadas comuns por IP, 320 por usuário e 240 por credencial. Para rotas sensíveis são 30, 12 e 10 por método, respectivamente. Login também tem limite de 10 por endereço e envio de código de 3 por endereço. Os contadores na base usam hashes e limpeza oportunista. A janela fixa pode permitir picos na mudança do minuto. Sem validar o proxy, pessoas diferentes podem compartilhar uma cota. Validar em ambiente isolado com o provedor antes de permitir acesso público.
+
+### E-mail real
+
+O transporte preferencial para Render Free é HTTPS na API transacional do Brevo. SMTP exige STARTTLS, verificação de identidade e liberação das portas de saída pelo provedor. A disponibilidade de uma cota gratuita e do remetente precisa ser confirmada pelo dono da conta externa. O backend permite SMTP já autorizado por SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD, SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH e FINORA_FROM. Sem transporte, a API devolve 503. Não existe caixa de saída fictícia.
+
+1. Verifique o remetente e a política de envio, sem ativar plano pago. Configure os segredos apenas no backend de validação. Confirme que o endereço de destino pertence ao testador.
+2. Solicite o código de verificação duas vezes. Confirme a entrega e que apenas o mais recente funciona. O código expira em 15 minutos, tem uso único e é armazenado como hash.
+3. Solicite recuperação para o perfil verificado. Confirme recebimento, rejeição após uso, encerramento das sessões e revogação das chaves. Não envie o código em conversas.
+4. Com a senha atual, solicite mudança para uma segunda caixa autorizada. O endereço anterior deve permanecer válido até confirmação no novo. Confira o novo login e a revogação de sessões e chaves.
+5. Não ativar a exigência em usuários reais antes de validar a entrega e definir atendimento a titulares sem acesso à caixa anterior.
+
+### Implantação e reversão
+
+1. Registrar revisão, schemas aplicados, quantidade de usuários, contas, cartões, pedidos, séries e lançamentos, além dos saldos por conta em relatório privado. Não adicionar esses dados ao Git. Conferir recursos gratuitos disponíveis e limites de armazenamento. Impedir escritas durante o corte autorizado.
+2. Criar backup do Neon antes de migrar. Ensaiar a restauração em destino de recuperação isolado e restrito, com acesso de leitura para conferência. Não usar a base restaurada como massa de desenvolvimento. Se espaço, janela de retenção ou isolamento não forem suficientes no plano gratuito, interromper o corte.
+3. Validar os scripts originais, V2, V3 e V4 e a tabela finora_schema. Uma divergência de SHA-256 interrompe o bootstrap. Criar novas versões para alterações posteriores. Conferir saldos e contagens sem processamento retroativo de solicitações.
+4. Implantar somente o SHA aprovado. Monitorar GET /healthz, que exige o registro da V4 e retorna 204 ou 503. Acompanhar falhas 5xx e limites 429 pelos eventos request_failed e X-Request-Id. Não registrar payload, URL com parâmetros, chaves ou códigos. Usar painéis gratuitos do provedor. A retenção de logs e os alertas externos precisam de validação.
+5. Se houver falha, suspender escritas. Antes de reverter a aplicação, verificar compatibilidade da versão anterior com os novos escopos e schema. A V2 antiga pode recusar os novos escopos. Não inicializar a versão antiga diretamente no banco atualizado. Restaurar o backup em outro destino, reconciliar as escritas posteriores, exigir autorização para a troca e validar novamente os saldos. Preservar o original e os históricos.

@@ -2,6 +2,7 @@
 
 Versão de homologação com dados sintéticos. O aplicativo funciona sem o Muse. Use uma chave separada por integração e apenas os escopos necessários. Não use dados reais neste laboratório.
 
+- [Revisão de autonomia, testes e preparação para produção](docs/PRONTIDAO.md)
 - [Configuração e publicação isolada](docs/PUBLICACAO.md)
 - [Arquitetura e regras de negócio](docs/DOCUMENTACAO_TECNICA.md)
 - [Muse e autorização pelo usuário](docs/MUSE.md)
