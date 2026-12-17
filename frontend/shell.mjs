@@ -12,6 +12,7 @@ const shell = [
     .map((f) => "/assets/" + f),
 ];
 const hash = createHash("sha256");
+hash.update(readFileSync("worker.js"));
 for (const f of shell)
   hash.update(readFileSync("dist" + (f === "/" ? "/index.html" : f)));
 writeFileSync(

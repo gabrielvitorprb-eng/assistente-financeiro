@@ -1,5 +1,31 @@
 self.addEventListener("install", (event) =>
-  event.waitUntil(caches.open(version).then((c) => c.addAll(shell))),
+  event.waitUntil(
+    caches.open(version).then(async (cache) => {
+      const responses = await Promise.all(
+        shell.map((path) =>
+          fetch(path, {
+            cache: "reload",
+            redirect: "error",
+            credentials: "same-origin",
+          }),
+        ),
+      );
+      for (const [index, response] of responses.entries()) {
+        const html = response.headers
+          .get("content-type")
+          ?.includes("text/html");
+        if (
+          !response.ok ||
+          response.redirected ||
+          (shell[index] !== "/" && html)
+        )
+          throw Error("Recurso indisponível");
+      }
+      await Promise.all(
+        responses.map((response, i) => cache.put(shell[i], response)),
+      );
+    }),
+  ),
 );
 self.addEventListener("activate", (event) =>
   event.waitUntil(

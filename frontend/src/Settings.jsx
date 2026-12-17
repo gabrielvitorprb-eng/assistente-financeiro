@@ -1,3 +1,4 @@
+import Password from "./components/Password";
 import React, { useEffect, useState } from "react";
 
 import { permissions } from "./services/scopes";
@@ -116,8 +117,8 @@ export function MuseKeys({ api }) {
           ))}
           <label>
             Confirme sua senha
-            <input
-              type="password"
+            <Password
+              label="Confirme sua senha"
               name="password"
               autoComplete="current-password"
               required

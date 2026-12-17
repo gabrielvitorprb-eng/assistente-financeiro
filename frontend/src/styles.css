@@ -737,3 +737,127 @@ dialog::backdrop {
     font-size: 16px;
   }
 }
+.password {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.password input {
+  padding-right: 3.3rem;
+  width: 100%;
+}
+.password button {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.5rem;
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--green);
+}
+.password button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.mode-grid,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.mode-grid button {
+  display: block;
+  text-align: left;
+  border: 1px solid var(--border);
+  padding: 14px;
+}
+.mode-grid button[aria-pressed="true"] {
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.autonomy .row,
+.activity .row {
+  flex-wrap: wrap;
+}
+.autonomy .pill,
+.activity .pill {
+  background: var(--tint);
+  color: var(--green);
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+.autonomy .row .pill,
+.activity .row .pill,
+.review-row .row > b {
+  margin-left: auto;
+}
+.activity .filters {
+  margin: 15px 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.activity .filters > * {
+  flex: 1 1 180px;
+}
+.movement,
+.review-row {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.movement summary {
+  cursor: pointer;
+  color: var(--green);
+  padding: 5px 0;
+}
+.movement .facts > div {
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+.movement p,
+.movement input,
+.autonomy label {
+  margin: 10px 0;
+}
+.movement .attention {
+  color: var(--warn);
+}
+.review-row .row > div {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.review-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.pager {
+  justify-content: center;
+}
+.notice-muse {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .mode-grid {
+    gap: 6px;
+  }
+  .mode-grid button {
+    padding: 10px;
+  }
+  .movement .facts {
+    grid-template-columns: 1fr;
+  }
+  .activity .row > strong {
+    flex: 1;
+  }
+  .activity .filters > * {
+    flex-basis: 100%;
+  }
+}

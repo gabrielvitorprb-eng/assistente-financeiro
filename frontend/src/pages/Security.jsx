@@ -1,3 +1,4 @@
+import Password from "../components/Password";
 import React, { useState, useEffect } from "react";
 import { getJson, postJson } from "../services/api";
 
@@ -23,6 +24,18 @@ export function Policy() {
         dela. A revogação interrompe acessos futuros.
       </p>
       <p>
+        O serviço de e-mail recebe endereço e código temporário, válido por 15
+        minutos. Pedidos do Muse expiram em 24 horas. As decisões, recibos e
+        movimentos ficam no histórico da conta. Em Muse, pause o
+        compartilhamento e revogue as chaves a qualquer momento. Mensagens e
+        anexos enviados ao WhatsApp seguem as políticas da Meta.
+      </p>
+      <p>
+        {import.meta.env.VITE_PRIVACY_CONTACT
+          ? "Contato de privacidade · " + import.meta.env.VITE_PRIVACY_CONTACT
+          : "Canal de privacidade pendente de definição. Uso restrito a testes."}
+      </p>
+      <p>
         Você pode consultar, corrigir e exportar registros, revogar acessos e
         solicitar exclusão no perfil. Cópias de recuperação podem permanecer até
         expirar. O controlador, contato de privacidade, bases legais e prazos de
@@ -39,12 +52,13 @@ function Action({ path, title, inputs = [], exit = false, done }) {
     const form = e.currentTarget;
     if (exit && !confirm("Confirmar? Essa ação encerrará suas sessões."))
       return;
+    const fields = Object.fromEntries(new FormData(form));
+    if ("repeat" in fields && fields.password !== fields.repeat)
+      return set("As senhas não coincidem.");
+    delete fields.repeat;
     lock(true);
     try {
-      await postJson(
-        "/security/" + path,
-        Object.fromEntries(new FormData(form)),
-      );
+      await postJson("/security/" + path, fields);
       form.reset();
       if (exit) {
         sessionStorage.clear();
@@ -54,7 +68,7 @@ function Action({ path, title, inputs = [], exit = false, done }) {
       set(
         path === "forgot"
           ? "Se houver um perfil verificado, confira sua caixa de entrada."
-          : path === "verify" && !inputs.length
+          : path === "address" || (path === "verify" && !inputs.length)
             ? "Confira o código no seu e-mail."
             : "Concluído.",
       );
@@ -70,9 +84,33 @@ function Action({ path, title, inputs = [], exit = false, done }) {
       {inputs.map(([field, label, type = "password"]) => (
         <label key={field}>
           {label}
-          <input name={field} type={type} autoComplete="off" required />
+          {type === "password" ? (
+            <Password
+              name={field}
+              label={label}
+              autoComplete={
+                field === "current" || path === "address" || path === "remove"
+                  ? "current-password"
+                  : "new-password"
+              }
+              required
+            />
+          ) : (
+            <input name={field} type={type} autoComplete="off" required />
+          )}
         </label>
       ))}
+      {["password", "reset"].includes(path) && (
+        <label>
+          Confirmar senha
+          <Password
+            name="repeat"
+            label="Confirmar senha"
+            autoComplete="new-password"
+            required
+          />
+        </label>
+      )}
       <button disabled={busy}>{title}</button>
       {msg && <p role="status">{msg}</p>}
     </form>
@@ -115,15 +153,38 @@ export function Security() {
         ) : (
           !state.verified && (
             <>
-              <Action path="verify" title="Enviar código" />
+              <Action path="verify" title="Enviar ou reenviar código" />
               <Action
                 path="verify"
                 inputs={[code]}
                 title="Confirmar e-mail"
-                done={load}
+                done={() => location.reload()}
               />
             </>
           )
+        )}
+        {state?.mail && state?.verified && (
+          <details>
+            <summary>Alterar e-mail</summary>
+            <p>
+              O endereço só muda após confirmar o código enviado ao novo e-mail.
+              A confirmação encerra as sessões e revoga as chaves.
+            </p>
+            <Action
+              path="address"
+              title="Enviar código ao novo endereço"
+              inputs={[
+                ["email", "Novo e-mail", "email"],
+                ["password", "Senha atual"],
+              ]}
+            />
+            <Action
+              path="confirm-address"
+              title="Confirmar novo e-mail"
+              inputs={[code]}
+              exit
+            />
+          </details>
         )}
         <Action path="sessions" title="Encerrar todas as sessões" exit />
         <details>

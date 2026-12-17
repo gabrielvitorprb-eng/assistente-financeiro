@@ -1,3 +1,4 @@
+import { Activity, Autonomy } from "./Activity";
 import React, { useState } from "react";
 import {
   ArrowUpRight,
@@ -99,6 +100,14 @@ export function Dashboard() {
   const total = d.balance.total;
   return (
     <>
+      {(d.requests.length > 0 || d.issues > 0) && (
+        <button className="panel notice-muse" onClick={() => go("muse")}>
+          Muse · {d.requests.length}{" "}
+          {d.requests.length === 1 ? "pendente" : "pendentes"} · {d.issues}{" "}
+          {d.issues === 1 ? "lote" : "lotes"} para revisar nas últimas 24 h{" "}
+          <ChevronRight />
+        </button>
+      )}
       <section className="hero">
         <div className="arcs" />
         <button className="balance" onClick={() => go("accounts")}>
@@ -514,6 +523,10 @@ export function Integration() {
   const base = new URL(api.API_URL, location.origin).href;
   return (
     <>
+      <Autonomy
+        key={d.preferences.autonomia + String(d.preferences.muse_ativo)}
+      />
+      <Activity />
       <div className="panel">
         <h2>Muse no WhatsApp</h2>
         <p>
@@ -535,7 +548,7 @@ export function Integration() {
                 await navigator.clipboard.writeText(
                   "Configure o Finora usando " +
                     base +
-                    "/openapi.json e solicite X-API-Key apenas no formulário seguro. Confirme os valores antes de registrar.",
+                    "/openapi.json e solicite X-API-Key apenas no formulário seguro. Preserve o UUID em novas tentativas. 202 significa pendente. Em NEEDS_CLARIFICATION, pergunte pelo WhatsApp sobre cada linha incerta e envie apenas as correções com novo UUID. Não presuma pagamento de parcelas. Confirme os valores antes de registrar.",
                 );
                 tell("Instruções copiadas");
               } catch {
@@ -547,24 +560,7 @@ export function Integration() {
           </button>
         </div>
       </div>
-      {d.requests.map((r) => (
-        <section key={r.id} className="panel">
-          <h2>Solicitação · {r.acao}</h2>
-          <pre>{JSON.stringify(JSON.parse(r.dados), null, 2)}</pre>
-          {["approve", "reject"].map((k) => (
-            <button
-              key={k}
-              onClick={() =>
-                confirm("Confirmar esta decisão?") &&
-                run(() => api.command(k, { id: r.id }))
-              }
-            >
-              {k === "approve" ? "Aprovar" : "Rejeitar"}
-            </button>
-          ))}
-        </section>
-      ))}
-      <MuseKeys api={api} />
+      {d.preferences.muse_ativo && <MuseKeys api={api} />}
       <details className="panel">
         <summary>Uso da API</summary>
         <History rows={d.audit.filter((a) => a.canal === "Muse")} />
@@ -575,11 +571,17 @@ export function Integration() {
 export function Imports() {
   const { run, data: d, tell, money } = useApp();
   const [rows, set] = useState([]);
+  const [report, setReport] = useState();
   async function load(file) {
     set([]);
     try {
       if (!file || file.size > 2000000) throw Error("Use até 2 MB.");
-      const parsed = parseStatement(await file.text());
+      if (!/\.(csv|ofx)$/i.test(file.name))
+        throw Error("Selecione CSV ou OFX.");
+      const raw = await file.text();
+      if (raw.includes("\0") || /<!ENTITY|<script[\s>]/i.test(raw))
+        throw Error("Formato de arquivo inválido.");
+      const parsed = parseStatement(raw);
       if (parsed.length > 200)
         throw Error("Importe até 200 registros por vez.");
       set(
@@ -607,6 +609,13 @@ export function Imports() {
         accept=".csv,.ofx"
         onChange={(e) => load(e.target.files[0])}
       />
+      {report && (
+        <p role="status">
+          Lote #{report.batchId} · {report.count} importados · {report.ignored}{" "}
+          ignorados · {report.inconsistent} a revisar. Confira os detalhes em
+          Muse.
+        </p>
+      )}
       {rows.map((r, i) => {
         function change(k, v) {
           set(rows.map((t, j) => (i === j ? { ...t, [k]: v } : t)));
@@ -651,7 +660,8 @@ export function Imports() {
         onClick={() =>
           confirm("Importar " + items.length + " registros?") &&
           run(async () => {
-            await api.command("imports", { items });
+            const summary = await api.command("imports", { items });
+            setReport(summary);
             set([]);
           })
         }

@@ -30,13 +30,20 @@ import "./styles.css";
 
 import { usePwa } from "./hooks/usePwa";
 function App() {
-  const { online, update } = usePwa();
+  const { online, update, installError } = usePwa();
   const banner = update && (
     <button className="toast" onClick={update}>
       Nova versão disponível · Atualizar
     </button>
   );
 
+  useEffect(() => {
+    const restore = (e) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
   const [user, setUser] = useStoredUser();
   const [page, setPage] = useState("home"),
     [month, setMonth] = useState(today().slice(0, 7));
@@ -65,8 +72,15 @@ function App() {
     fail("");
     setModal({ kind, row, id: crypto.randomUUID() });
   }
+  const [verify, requireVerification] = useState(false);
   async function refresh() {
     const session = sessionStorage.getItem("sessionToken");
+    const security = data ? {} : await api.getJson("/security");
+    if (session !== sessionStorage.getItem("sessionToken")) return;
+    if (security.required && !security.verified) {
+      requireVerification(true);
+      return;
+    }
     const [d, keys] = await Promise.all([
       api.getJson("/finora"),
       api.getJson("/muse/keys"),
@@ -141,6 +155,14 @@ function App() {
         <div className="login-theme">{appearance}</div>
       </>
     );
+  if (verify)
+    return (
+      <main className="panel">
+        <h1>Confirme seu e-mail para continuar</h1>
+        <Security />
+        <button onClick={logout}>Sair</button>
+      </main>
+    );
   const ctx = {
     close: () => setModal(null),
     user,
@@ -177,13 +199,22 @@ function App() {
       </div>
       <details className="panel">
         <summary>Instalar o Finora</summary>
+        {installError && (
+          <p role="alert">
+            Não foi possível preparar a instalação. Verifique a conexão e o
+            acesso à prévia protegida.
+          </p>
+        )}
         <p>
-          Android · No Chrome, abra o menu e escolha Instalar aplicativo ou
-          Adicionar à tela inicial.
+          Use uma conexão segura e entre na prévia se solicitado. Android · No
+          Chrome, abra o menu e escolha Instalar aplicativo ou Adicionar à tela
+          inicial.
         </p>
         <p>
           iPhone · No Safari, toque em Compartilhar, Adicionar à Tela de Início
-          e Adicionar.
+          e Adicionar. Abra pelo ícone da tela inicial. Se o navegador pedir
+          autenticação da Vercel, entre novamente. Sem rede, as finanças ficam
+          ocultas.
         </p>
       </details>
       <Security />
@@ -197,7 +228,16 @@ function App() {
       />
       <div className="panel actions">
         <button
-          onClick={() => download("finora.json", { perfil: user, ...data })}
+          onClick={() =>
+            run(
+              async () =>
+                download("finora.json", {
+                  perfil: user,
+                  ...(await api.getJson("/finora/export")),
+                }),
+              "Exportação gerada",
+            )
+          }
         >
           <Download />
           Exportar dados

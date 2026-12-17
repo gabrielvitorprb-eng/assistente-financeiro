@@ -1,3 +1,4 @@
+import Password from "../components/Password";
 import { Recovery, Policy } from "./Security";
 import React, { useState, useEffect } from "react";
 import { getJson, postJson, putJson, STORAGE_KEY } from "../services/api";
@@ -38,6 +39,11 @@ function AuthScreen({ onAuthenticated }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (
+      mode === "register" &&
+      new FormData(event.currentTarget).get("confirmation") !== form.senha
+    )
+      return setError("As senhas não coincidem.");
     setLoading(true);
     setError("");
 
@@ -108,10 +114,11 @@ function AuthScreen({ onAuthenticated }) {
           </label>
           <label>
             Senha
-            <input
+            <Password
+              key={mode}
+              label="Senha"
               required
-              type="password"
-              minLength={mode === "register" ? 8 : undefined}
+              minLength={mode === "register" ? 10 : undefined}
               autoComplete={
                 mode === "register" ? "new-password" : "current-password"
               }
@@ -132,6 +139,17 @@ function AuthScreen({ onAuthenticated }) {
               />
             </label>
           )}
+          {mode === "register" && (
+            <label>
+              Confirmar senha
+              <Password
+                name="confirmation"
+                label="Confirmar senha"
+                autoComplete="new-password"
+                required
+              />
+            </label>
+          )}
           <button className="primary-button" type="submit" disabled={loading}>
             {loading
               ? "Enviando..."
@@ -148,6 +166,7 @@ function AuthScreen({ onAuthenticated }) {
           type="button"
           onClick={() => {
             setError("");
+            updateField("senha", "");
             setMode(mode === "login" ? "register" : "login");
           }}
         >
@@ -311,7 +330,7 @@ export function Simulator({ usuario }) {
     formaPagamento: "CREDITO",
     quantidadeParcelas: "1",
     anoImpactado: String(new Date().getFullYear()),
-    mesImpactado: String(new Date().getMonth()+1),
+    mesImpactado: String(new Date().getMonth() + 1),
   });
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 export function usePwa() {
   const [online, set] = useState(navigator.onLine);
+  const [installError, blocked] = useState(false);
   const [update, ready] = useState(null);
   useEffect(() => {
     const change = () => set(navigator.onLine);
@@ -23,7 +24,7 @@ export function usePwa() {
             };
           };
         })
-        .catch(() => {});
+        .catch(() => blocked(true));
     return () => {
       window.removeEventListener("offline", change);
       window.removeEventListener("online", change);
@@ -31,6 +32,7 @@ export function usePwa() {
   }, []);
   return {
     online,
+    installError,
     update: update
       ? () => {
           navigator.serviceWorker.addEventListener(
