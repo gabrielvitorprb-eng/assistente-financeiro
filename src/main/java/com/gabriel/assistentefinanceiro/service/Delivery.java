@@ -19,7 +19,7 @@ public class Delivery {
     private final ObjectMapper json;
     @Value("${FINORA_FROM:}") private String from;
     @Value("${BREVO_API_KEY:}") private String token;
-    private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final HttpClient http;
 
     public boolean available(){return !from.isBlank() && (!token.isBlank() || senders.getIfAvailable()!=null);}
     public Problem unavailable(){return new Problem(503,"MAIL_UNAVAILABLE","Envio de e-mail indisponível.");}

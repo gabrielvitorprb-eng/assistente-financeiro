@@ -345,7 +345,8 @@ class MuseTests {
         mvc.perform(post("/security/forgot").contentType("application/json").content("{\"email\":\"a@example.org\"}"))
                 .andExpect(status().isServiceUnavailable());
         String code=UUID.randomUUID().toString();
-        db.update("insert into email_codes values (?,?,'reset',now()+interval '1 minute')",Access.digest(code),owner);
+        db.update("update usuarios set verificado=true where id=?",owner);
+        db.update("insert into email_codes select ?,id,'reset',now()+interval '1 minute',email from usuarios where id=?",Access.digest(code),owner);
         var reset=post("/security/reset").contentType("application/json")
                 .content("{\"code\":\""+code+"\",\"password\":\""+UUID.randomUUID()+"\"}");
         mvc.perform(reset).andExpect(status().isOk());
@@ -365,7 +366,7 @@ class MuseTests {
     @Test
     void addressAndVerificationRequireValidCodeAndOwnership() throws Exception {
         String code=UUID.randomUUID().toString();
-        db.update("insert into email_codes(digest,usuario_id,motivo,expira) values (?,?,'verify',now()-interval '1 minute')",Access.digest(code),owner);
+        db.update("insert into email_codes select ?,id,'verify',now()-interval '1 minute',email from usuarios where id=?",Access.digest(code),owner);
         var verify=post("/security/verify").header("Authorization",bearer).contentType("application/json").content("{\"code\":\""+code+"\"}");
         mvc.perform(verify).andExpect(status().isBadRequest());
         db.update("update email_codes set expira=now()+interval '2 minutes' where usuario_id=?",owner);

@@ -7,6 +7,10 @@ import jakarta.validation.constraints.*;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import org.springframework.transaction.support.TransactionTemplate;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import com.gabriel.assistentefinanceiro.service.*;
 import com.gabriel.assistentefinanceiro.config.Quota;
@@ -17,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+@Slf4j
 @RestController
 @RequestMapping("/security")
 @Transactional
@@ -27,6 +32,8 @@ public class SecurityController {
     private final Delivery delivery;
     private final Statements statements;
     private final Quota quota;
+    private final ExecutorService recoveries;
+    private final TransactionTemplate transactions;
     @Value("${FINORA_REQUIRE_VERIFIED:false}") private boolean required;
     private static final SecureRandom RANDOM=new SecureRandom();
     public record Email(@jakarta.validation.constraints.Email @NotBlank String email) {}
@@ -109,7 +116,8 @@ public class SecurityController {
     }
     @PostMapping("/confirm-address")
     public Map<String,Boolean> confirmAddress(@RequestAttribute Long owner,@RequestBody Map<String,String> body){
-        var codes=db.queryForList("delete from email_codes where usuario_id=? and motivo='change' and expira>now() and digest=? returning destino",
+        lockAddress(owner);
+        var codes=db.queryForList("delete from email_codes where usuario_id=? and motivo='change' and destino is not null and expira>clock_timestamp() and digest=? returning destino",
                 String.class,owner,Access.digest(Objects.toString(body.get("code"),"")));
         if(codes.isEmpty())throw invalid();
         String address=codes.getFirst();
@@ -131,12 +139,17 @@ public class SecurityController {
             """,Access.digest(code),owner,purpose,email);
         delivery.send(email,purpose,code);
     }
+    private String lockAddress(long owner) {
+        return db.queryForObject("select email from usuarios where id=? for update",String.class,owner);
+    }
+
     @PostMapping("/verify")
     public Map<String,Boolean> verify(@RequestAttribute Long owner,@RequestBody Map<String,String> body){
         String code=body.get("code");
-        if(code==null)send(owner,db.queryForObject("select email from usuarios where id=?",String.class,owner),"verify");
+        String address=lockAddress(owner);
+        if(code==null)send(owner,address,"verify");
         else {
-            if(db.update("delete from email_codes where usuario_id=? and motivo='verify' and digest=? and expira>now()",owner,Access.digest(code))!=1)
+            if(db.update("delete from email_codes where usuario_id=? and motivo='verify' and digest=? and destino=? and expira>clock_timestamp()",owner,Access.digest(code),address)!=1)
                 throw invalid();
             db.update("update usuarios set verificado=true where id=?",owner);
         }
@@ -147,16 +160,36 @@ public class SecurityController {
         if(!delivery.available())throw delivery.unavailable();
         quota.email("forgot",request.email());
         String email=request.email().strip().toLowerCase(Locale.ROOT);
-        var ids=db.queryForList("select id from usuarios where email=? and verificado",Long.class,email);
-        if(!ids.isEmpty())send(ids.getFirst(),email,"reset");
+        // A consulta e o transporte não podem revelar a existência do perfil pelo tempo ou status HTTP.
+        try {
+            recoveries.execute(() -> {
+                try {
+                    transactions.executeWithoutResult(status -> {
+                        var ids=db.queryForList("select id from usuarios where email=? and verificado for update",Long.class,email);
+                        if(!ids.isEmpty())send(ids.getFirst(),email,"reset");
+                    });
+                } catch (RuntimeException failure) {
+                    log.warn("recovery_delivery_failed");
+                }
+            });
+        } catch (RejectedExecutionException full) {
+            throw delivery.unavailable();
+        }
         return Map.of("ok",true);
     }
     private Problem invalid(){return new Problem(400,"INVALID_CODE","Código inválido ou expirado.");}
     @PostMapping("/reset")
     public Map<String,Boolean> reset(@Valid @RequestBody Reset request){
-        var ids=db.queryForList("delete from email_codes where motivo='reset' and digest=? and expira>now() returning usuario_id",
-                Long.class,Access.digest(request.code()));
-        if(ids.isEmpty())throw invalid();
+        String digest=Access.digest(request.code());
+        var ids=db.queryForList("""
+                select u.id from usuarios u join email_codes c on c.usuario_id=u.id
+                where c.motivo='reset' and c.digest=? and c.destino=u.email and u.verificado
+                for update of u
+                """,Long.class,digest);
+        if(ids.isEmpty() || db.update("""
+                delete from email_codes where usuario_id=? and motivo='reset' and digest=?
+                and expira>clock_timestamp()
+                """,ids.getFirst(),digest)!=1)throw invalid();
         change(ids.getFirst(),request.password());
         return Map.of("ok",true);
     }
